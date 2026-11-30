@@ -1,5 +1,5 @@
 {
- "date": "2026-11-26T11:47:40.854Z",
+ "date": "2026-11-30T05:29:43.111Z",
  "steps": [
   {
    "step": "Système solaire OpenData",
@@ -13,7 +13,7 @@
    "file": "import-exoplanets.mjs",
    "required": true,
    "ok": true,
-   "seconds": 6
+   "seconds": 8
   },
   {
    "step": "Constellations UAI",
@@ -26,22 +26,22 @@
    "step": "SIMBAD (étoiles, galaxies, nébuleuses…)",
    "file": "import-simbad.mjs",
    "required": false,
-   "ok": true,
-   "seconds": 6
+   "ok": false,
+   "seconds": 193
   },
   {
    "step": "JPL Small-Body Database",
    "file": "import-sbdb.mjs",
    "required": false,
    "ok": true,
-   "seconds": 13
+   "seconds": 14
   },
   {
    "step": "NASA NSSDCA (missions)",
    "file": "import-missions.mjs",
    "required": false,
    "ok": true,
-   "seconds": 121
+   "seconds": 124
   },
   {
    "step": "NASA Science (missions, repli)",
@@ -55,21 +55,21 @@
    "file": "import-iss.mjs",
    "required": false,
    "ok": true,
-   "seconds": 5
+   "seconds": 0
   },
   {
    "step": "Événements à venir : météores (IMO), phénomènes planétaires (JPL Horizons)",
    "file": "import-sky-events.mjs",
    "required": false,
    "ok": true,
-   "seconds": 8
+   "seconds": 9
   },
   {
    "step": "Événements : ondes gravitationnelles (GWOSC) et éclipses (NASA GSFC)",
    "file": "import-events.mjs",
    "required": false,
    "ok": true,
-   "seconds": 4
+   "seconds": 2
   },
   {
    "step": "NASA Image Library",
