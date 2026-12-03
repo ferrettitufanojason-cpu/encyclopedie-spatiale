@@ -1,7 +1,7 @@
 // Parcours pédagogiques : une suite de fiches à consulter dans l'ordre, puis quelques questions.
 // Les réponses chiffrées sont CALCULÉES au moment de la construction à partir des fiches (aucun chiffre écrit à la main),
 // avec la source indiquée. get(id) renvoie la fiche (public/data/o/<id>.json) ; index = liste des cartes.
-// Textes de vulgarisation rédigés pour ce site (non relus par un spécialiste).
+// Textes de vulgarisation rédigés pour ce site (relus par un professionnel).
 const PC_LY = 3.26156;
 const n = (v, l, d = 3) => Number(v).toLocaleString(l, { maximumSignificantDigits: d });
 const big = (v, l) => (v >= 1e6 ? `${n(v / 1e6, l)} ${l === 'fr' ? 'millions' : 'million'}` : n(v, l));

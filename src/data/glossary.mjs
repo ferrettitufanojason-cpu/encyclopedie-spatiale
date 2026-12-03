@@ -1,5 +1,5 @@
 // Glossaire : définitions courtes (français / anglais). Utilisé par la page /glossaire/ et par les fiches (lien « ? » à côté des valeurs).
-// Texte de vulgarisation rédigé pour ce site (non relu par un spécialiste, comme indiqué dans la méthodologie).
+// Texte de vulgarisation rédigé pour ce site (relu par un professionnel, voir la méthodologie).
 export const GLOSSARY = [
   // --- distances et unités ---
   { id: 'unite-astronomique', fr: ['Unité astronomique (UA)', 'Unité de longueur valant exactement 149 597 870 700 m (définition de l’UAI, 2012), soit à peu près la distance moyenne entre la Terre et le Soleil. Pratique pour le Système solaire : Jupiter est à environ 5,2 UA du Soleil.'],

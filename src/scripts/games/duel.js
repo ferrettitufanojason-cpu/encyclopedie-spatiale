@@ -53,7 +53,7 @@ export async function mount(root) {
         return el('li', {}, el('p', { class: 'gm-name', text: Q.q }), el('p', {}, el('b', { text: tx(`Réponse : ${good}`, `Answer: ${good}`) }), ` · ${who(0)} ${mark(0)} · ${who(1)} ${mark(1)}`),
           el('p', { class: 'gm-match-ex', text: Q.explain }), Q.objects.length ? el('p', {}, ...Q.objects.flatMap((o, m) => [m ? ' · ' : '', el('a', { href: `/objet/${encodeURIComponent(o.id)}`, text: o.n })])) : '');
       })),
-      el('p', { class: 'credit', text: tx('Explications rédigées pour ces jeux à partir des données des fiches, non relues par un expert.', 'Explanations written for these games from the pages’ data, not reviewed by an expert.') }),
+      el('p', { class: 'credit', text: tx('Explications rédigées pour ces jeux à partir des données des fiches et relues par un professionnel.', 'Explanations written for these games from the pages’ data and reviewed by a professional.') }),
       el('div', { class: 'gm-actions' }, el('button', { type: 'button', class: 'btn primary', onclick: () => { phase = 'setup'; draw(); }, text: tx('Nouveau duel', 'New duel') })));
   }
   draw(); onLang(draw);

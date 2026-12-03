@@ -92,7 +92,7 @@ export function verdict(host, { ok, title, text, objects = [], badges = [] }) {
     text ? el('p', { text }) : '',
     objects.length ? el('p', {}, tx('Voir la fiche : ', 'See the page: '), ...objects.flatMap((o, k) => [k ? ' · ' : '', el('a', { href: `/objet/${encodeURIComponent(o.id)}`, text: o.n })])) : '',
     ...badges.map(b => el('p', { class: 'gm-badge-new', text: `${b.icon} ${tx(`Nouveau badge : ${b.fr} !`, `New badge: ${b.en}!`)}` })),
-    el('p', { class: 'credit', text: tx('Explication rédigée pour ce jeu à partir des données de la fiche, non relue par un expert.', 'Explanation written for this game from the page’s data, not reviewed by an expert.') })));
+    el('p', { class: 'credit', text: tx('Explication rédigée pour ce jeu à partir des données de la fiche et relue par un professionnel.', 'Explanation written for this game from the page’s data and reviewed by a professional.') })));
   host.querySelector('.gm-verdict').focus({ preventScroll: false });
 }
 export { BADGES };

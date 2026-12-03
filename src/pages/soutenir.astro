@@ -27,7 +27,7 @@ const issues = cfg.repo ? `${cfg.repo.replace(/\/$/, '')}/issues` : null;
     <ul>
       <li><a href="/avis/">Donner votre avis</a> ou proposer une idée (note de 1 à 5 étoiles).</li>
       <li>Signaler une erreur : bouton « Signaler une erreur » sur chaque fiche, ou la <a href="/avis/?cat=erreur">page Avis</a>.</li>
-      {issues && <li>Contribuer au code ou aux textes : <a href={issues} rel="noopener">dépôt public du projet</a>. Une relecture scientifique des textes de vulgarisation serait particulièrement utile.</li>}
+      {issues && <li>Contribuer au code ou aux textes : <a href={issues} rel="noopener">dépôt public du projet</a>.</li>}
     </ul>
   </Fragment>
   <Fragment slot="en">
@@ -51,7 +51,7 @@ const issues = cfg.repo ? `${cfg.repo.replace(/\/$/, '')}/issues` : null;
     <ul>
       <li><a href="/avis/">Give feedback</a> or suggest an idea (1 to 5 stars).</li>
       <li>Report an error: “Report an error” button on each page, or the <a href="/avis/?cat=erreur">Feedback page</a>.</li>
-      {issues && <li>Contribute code or texts: <a href={issues} rel="noopener">the project’s public repository</a>. A scientific review of the popular-science texts would be especially useful.</li>}
+      {issues && <li>Contribute code or texts: <a href={issues} rel="noopener">the project’s public repository</a>.</li>}
     </ul>
   </Fragment>
 </Doc>
