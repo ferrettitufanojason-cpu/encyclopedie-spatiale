@@ -66,12 +66,13 @@ export async function mount(root) {
   const tours = el('div', { class: 'm3-tours', role: 'group', 'aria-label': tx('Voyages proposés', 'Suggested trips') });
   const hint = el('p', { class: 'm3-hint' });
   const filters = el('div', { class: 'm3-filters', role: 'group', 'aria-label': tx('Catégories affichées', 'Categories shown') });
+  const timeBar = el('div', { class: 'm3-time', role: 'group', 'aria-label': tx('Date affichée', 'Date shown') });
   const where = el('p', { class: 'm3-where', 'aria-live': 'polite' });
   const move = el('div', { class: 'm3-move', role: 'group', 'aria-label': tx('Avancer ou reculer', 'Move forward or back') });
   const fsBtn = el('button', { type: 'button', class: 'btn m3-fs', 'aria-pressed': 'false' });
   root.replaceChildren(
     el('div', { class: 'm3-top' }, crumbs, fsBtn, el('div', { class: 'm3-find' }, el('label', { for: 'm3-q', class: 'sr', text: tx('Chercher un astre', 'Search an object') }), search, results)),
-    tours, filters,
+    tours, filters, timeBar,
     el('div', { class: 'm3-main' }, el('div', { class: 'm3-wrap' }, canvasBox, where, labels, move), panel),
     hint);
 
@@ -177,7 +178,49 @@ export async function mount(root) {
   const catOf = it => (it.bg || ['sun', 'mw', 'p', 'x', 'g', 'm'].includes(it.k) ? null : it.np && it.k !== 'b' ? 'host' : it.k);
   const FKEY = 'carte3d-masques';
   const hidden = new Set((() => { try { return JSON.parse(localStorage.getItem(FKEY)) ?? []; } catch { return []; } })());
-  const visible = it => { const c = catOf(it); return !c || !hidden.has(c); };
+  const visible = it => { if (it.off) return false; const c = catOf(it); return !c || !hidden.has(c); };
+  // ---------- temps : la date affichée au niveau Système solaire peut avancer ou reculer ----------
+  // Planètes : éléments de Standish valables de 1800 à 2050, d'où ces bornes. Sondes : positions JPL Horizons sur 60 jours
+  // seulement ; hors de cette période elles sont masquées (aucune position devinée).
+  const T_MIN = Date.UTC(1800, 0, 1), T_MAX = Date.UTC(2050, 11, 31);
+  let simMs = Date.now(), playing = 0, speedDays = 7;
+  const SPEEDS = [[1, '1 jour / s', '1 day / s'], [7, '1 semaine / s', '1 week / s'], [30, '1 mois / s', '1 month / s'], [365.25, '1 an / s', '1 year / s'], [3652.5, '10 ans / s', '10 years / s']];
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const dateTxt = ms => new Date(ms).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const when = () => (sameDay(simMs, Date.now()) ? tx('Aujourd’hui', 'Today') : tx(`Le ${dateTxt(simMs)}`, `On ${dateTxt(simMs)}`));
+  function updateSolar() {
+    const jd = jdOf(simMs), d = new Date(simMs), geos = new Set();
+    for (const it of items) {
+      if (it.k === 'sun' || !it._g) continue;
+      const h = PLANET_IDS.includes(it.id) ? helio(it.id, d) : it.orb ? keplerPos(it.orb, jd) : it.pdata ? probeAt(it.pdata, jd) : null;
+      const wasOff = !!it.off; it.off = !h;
+      if (h) { it.h = h; it.au = Math.hypot(h.x, h.y, h.z); it.v.set(h.x, h.z, -h.y); it._g.attributes.position.array.set([it.v.x, it.v.y, it.v.z], it._i * 3); }
+      if (wasOff !== it.off) { it._g.attributes.size.array[it._i] = visible(it) ? sizeOf(it) : 0; it._g.attributes.size.needsUpdate = true; }
+      geos.add(it._g);
+    }
+    for (const g of geos) g.attributes.position.needsUpdate = true;
+    if (selected) { if (selected.off) select(null, false); else ring.position.copy(selected.v); }
+    labelsCache = null; dirty = true; drawTimeLabel();
+  }
+  const timeLabel = el('span', { class: 'm3-date' }); // pas de zone « live » : la date change à chaque image quand le temps avance
+  function drawTimeLabel() { timeLabel.textContent = dateTxt(simMs); }
+  function setTime(ms) { simMs = Math.min(T_MAX, Math.max(T_MIN, ms)); updateSolar(); }
+  function drawTime() {
+    if (level.k !== 'solar') { timeBar.hidden = true; playing = 0; return; }
+    timeBar.hidden = false;
+    const btn = (text, label, fn, extra = {}) => el('button', { type: 'button', class: 'btn', onclick: fn, text, 'aria-label': label, ...extra });
+    const play = dir => () => { playing = playing === dir ? 0 : dir; drawTime(); if (!playing) drawPanel(); };
+    const sel = el('select', { class: 'm3-speed', 'aria-label': tx('Vitesse du temps', 'Time speed'), onchange: e => { speedDays = Number(e.target.value); } },
+      SPEEDS.map(([v, fr, en]) => el('option', { value: v, text: tx(fr, en), selected: v === speedDays })));
+    const date = el('input', { type: 'date', class: 'm3-dateinput', min: '1800-01-01', max: '2050-12-31', value: new Date(simMs).toISOString().slice(0, 10), 'aria-label': tx('Choisir une date', 'Choose a date'),
+      onchange: e => { const ms = Date.parse(`${e.target.value}T12:00:00Z`); if (Number.isFinite(ms)) { playing = 0; setTime(ms); drawTime(); drawPanel(); } } });
+    timeBar.replaceChildren(el('span', { class: 'gm-lbl', text: tx('Date :', 'Date:') }), timeLabel,
+      btn('⏪', tx('Remonter le temps', 'Go back in time'), play(-1), { 'aria-pressed': String(playing === -1) }),
+      btn(playing ? '⏸' : '▶', playing ? tx('Pause', 'Pause') : tx('Faire avancer le temps', 'Run time forward'), playing ? play(playing) : play(1), { 'aria-pressed': String(playing === 1) }),
+      sel, date,
+      btn(tx('Aujourd’hui', 'Today'), tx('Revenir à aujourd’hui', 'Back to today'), () => { playing = 0; setTime(Date.now()); drawTime(); drawPanel(); }));
+    drawTimeLabel();
+  }
   let gcArrow = null, orbitLines = [], selOrbit = null;
   function applyFilter() {
     try { localStorage.setItem(FKEY, JSON.stringify([...hidden])); } catch { /* navigation privée */ }
@@ -270,7 +313,7 @@ export async function mount(root) {
       camera.position.set(120, 90, 260); controls.target.set(0, 0, 0);
     } else if (lv.k === 'solar') {
       skyMat.uniforms.toGal.value = SOLAR_TO_GAL; pointMat.uniforms.uScale.value = 40;
-      const now = new Date();
+      const now = new Date(simMs);
       for (const id of PLANET_IDS) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbitPoints(id, now, 240).map(h => new THREE.Vector3(h.x, h.z, -h.y))), new THREE.LineBasicMaterial({ color: 0x3b5687, transparent: true, opacity: 0.8 })); l.userData.id = id; scene.add(l); }
       items = [{ ...SUN(), size: 18 }, ...PLANET_IDS.map(id => { const h = helio(id, now); return { id, n: id[0].toUpperCase() + id.slice(1), nf: PLANET_FR[id], k: id === 'pluto' ? 'dp' : 'p', h, au: Math.hypot(h.x, h.y, h.z), color: new THREE.Color(PLANET_COLOR[id]).toArray(), size: 9 }; })];
       const sd = await solarP; if (token !== levelToken) return;
@@ -284,7 +327,7 @@ export async function mount(root) {
           if (k === 'dp') { const l = orbitLine(keplerOrbit(orbit, 360), 0x6b5a45, 0.7); scene.add(l); orbitLines.push([l, 'dp']); }
         }
         // sondes : positions JPL Horizons du jour (interpolées entre deux jours)
-        for (const p of sd.probes) { const h = probeAt(p, jd); if (h) items.push({ id: p.id, n: p.name, nf: p.name_fr, k: 'sc', h, au: Math.hypot(h.x, h.y, h.z), page: p.page, size: 7 }); }
+        for (const p of sd.probes) { const h = probeAt(p, jd); items.push({ id: p.id, n: p.name, nf: p.name_fr, k: 'sc', h: h ?? { x: 0, y: 0, z: 0 }, off: !h, au: h ? Math.hypot(h.x, h.y, h.z) : 0, page: p.page, pdata: p, size: 7 }); }
         // l'orbite de Pluton est dessinée avec les planètes : elle suit le filtre « planètes naines »
         const plutoLine = scene.children.find(c => c.userData.id === 'pluto'); if (plutoLine) orbitLines.push([plutoLine, 'dp']);
       }
@@ -329,7 +372,7 @@ export async function mount(root) {
     }
     camera.updateProjectionMatrix();
     scene.add(ring); ring.visible = false;
-    drawCrumbs(); drawHint(); drawTours(); dirty = true;
+    drawCrumbs(); drawHint(); drawTours(); drawTime(); dirty = true;
     const it = selId ? items.find(p => p.id === selId) : lv.k === 'universe' ? items[0] : null;
     if (it && catOf(it) && (lv.k === 'milkyway' || lv.k === 'solar')) hidden.delete(catOf(it));
     applyFilter();
@@ -461,13 +504,13 @@ export async function mount(root) {
     if (it.k === 'mw') facts.push(tx('Notre galaxie. Le Soleil et tous les astres de l’encyclopédie, sauf les autres galaxies, s’y trouvent.', 'Our galaxy. The Sun and every object in the encyclopedia, except the other galaxies, are inside it.'));
     else if (it.bg) facts.push(tx(`Cette galaxie ne fait pas partie de la Voie lactée. On la voit dans le fond parce qu’il s’agit d’une photo du ciel prise depuis le Système solaire, mais elle est beaucoup plus loin que toutes ces étoiles : à environ ${Number(it.dist.toPrecision(2)).toLocaleString(lang())} années-lumière.`, `This galaxy is not part of the Milky Way. It appears in the background because that is a picture of the sky taken from the Solar System, but it lies far beyond all these stars: about ${Number(it.dist.toPrecision(2)).toLocaleString(lang())} light-years away.`));
     else if (it.dirOnly) facts.push(tx('Centre de la Voie lactée. Sa direction est connue, mais sa distance ne figure pas dans les données de l’encyclopédie : la flèche montre seulement la direction.', 'Centre of the Milky Way. Its direction is known, but its distance is not in the encyclopedia’s data: the arrow only shows the direction.'));
-    else if (it.orb) facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée à partir de son orbite, JPL Small-Body Database ; l’attraction des planètes est négligée).`, `Today ${fmt(it.au)} AU from the Sun (position computed from its orbit, JPL Small-Body Database; planetary perturbations are ignored).`));
+    else if (it.orb) facts.push(tx(`${when()} à ${fmt(it.au)} UA du Soleil (position calculée à partir de son orbite, JPL Small-Body Database ; l’attraction des planètes est négligée).`, `${when()} ${fmt(it.au)} AU from the Sun (position computed from its orbit, JPL Small-Body Database; planetary perturbations are ignored).`));
     else if (it.k === 'sc') {
-      facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée par JPL Horizons, NASA).`, `Today ${fmt(it.au)} AU from the Sun (position computed by JPL Horizons, NASA).`));
+      facts.push(tx(`${when()} à ${fmt(it.au)} UA du Soleil (position calculée par JPL Horizons, NASA).`, `${when()} ${fmt(it.au)} AU from the Sun (position computed by JPL Horizons, NASA).`));
       if (PIONEER[it.id]) facts.push(tx(`La NASA n’a plus de contact avec cette sonde depuis ${PIONEER[it.id][0]} : sa position est celle que donne sa trajectoire.`, `NASA has had no contact with this probe since ${PIONEER[it.id][1]}: its position is the one given by its trajectory.`));
     }
     else if (it.k === 'm') facts.push(tx(`Orbite autour de ${name(planetLike(it.parent))} à ${fmt(it.sma)} km (demi-grand axe).`, `Orbits ${name(planetLike(it.parent))} at ${fmt(it.sma)} km (semi-major axis).`));
-    else if (it.k === 'p' || it.k === 'dp') facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée, éléments orbitaux du JPL).`, `Today ${fmt(it.au)} AU from the Sun (computed position, JPL orbital elements).`));
+    else if (it.k === 'p' || it.k === 'dp') facts.push(tx(`${when()} à ${fmt(it.au)} UA du Soleil (position calculée, éléments orbitaux du JPL).`, `${when()} ${fmt(it.au)} AU from the Sun (computed position, JPL orbital elements).`));
     else if (it.k === 'x') facts.push(tx(`Orbite : ${fmt(it.a)} UA de son étoile (demi-grand axe).`, `Orbit: ${fmt(it.a)} AU from its star (semi-major axis).`));
     else if (it.k !== 'sun' && !it.bg) facts.push(tx(`À environ ${fmt(it.dist)} années-lumière du Soleil.`, `About ${fmt(it.dist)} light-years from the Sun.`));
     if (it.k === 'g' && it.size_ly) facts.push(tx(`Taille : environ ${fmt(it.size_ly)} années-lumière (d’après sa taille dans le ciel et sa distance).`, `Size: about ${fmt(it.size_ly)} light-years (from its size in the sky and its distance).`));
@@ -554,7 +597,7 @@ export async function mount(root) {
     const H = {
       universe: tx(`Les ${galaxies.length} galaxies de l’encyclopédie, autour de la nôtre (la Voie lactée, au centre). Échelle compressée : les directions sont exactes, mais les distances sont resserrées pour faire tenir les plus lointaines. Choisissez une galaxie puis « Voir de plus près », ou entrez dans la Voie lactée.${galCount ? ` En fond : ${galCount.toLocaleString('fr')} galaxies réelles (SIMBAD), chacune dans sa vraie direction vue de la Terre ; la bande presque vide est la partie du ciel que notre propre galaxie cache derrière ses étoiles et sa poussière (la « zone d’évitement »).` : ''}`, `The encyclopedia’s ${galaxies.length} galaxies, around ours (the Milky Way, at the centre). Compressed scale: directions are exact, but distances are squeezed to fit the farthest. Choose a galaxy then “Take a closer look”, or enter the Milky Way.${galCount ? ` Background: ${galCount.toLocaleString('en')} real galaxies (SIMBAD), each in its true direction as seen from Earth; the nearly empty band is the part of the sky that our own galaxy hides behind its stars and dust (the “zone of avoidance”).` : ''}`),
       milkyway: tx(`Vous êtes dans la Voie lactée : ces ${inside.length.toLocaleString('fr')} astres font tous partie de notre galaxie et n’en occupent qu’une petite partie, autour du Soleil. Vraies distances, couleur selon la température. Cercles : 100, 1 000 et 10 000 années-lumière.`, `You are inside the Milky Way: these ${inside.length.toLocaleString('en')} objects all belong to our galaxy and fill only a small part of it, around the Sun. True distances, coloured by temperature. Circles: 100, 1,000 and 10,000 light-years.`),
-      solar: tx('Positions calculées pour aujourd’hui : planètes (éléments orbitaux du JPL), planètes naines, astéroïdes, comètes et objets de la ceinture de Kuiper (orbites du JPL Small-Body Database), sondes (JPL Horizons). Touchez un petit corps pour voir son orbite, une planète pour voir ses lunes. Les tailles des points ne sont pas à l’échelle.', 'Positions computed for today: planets (JPL orbital elements), dwarf planets, asteroids, comets and Kuiper belt objects (JPL Small-Body Database orbits), probes (JPL Horizons). Tap a small body to see its orbit, a planet to see its moons. Dot sizes are not to scale.'),
+      solar: tx('Positions calculées pour la date affichée (barre « Date » : faire avancer ou reculer le temps, de 1800 à 2050) : planètes (éléments orbitaux du JPL), planètes naines, astéroïdes, comètes et objets de la ceinture de Kuiper (orbites du JPL Small-Body Database), sondes (JPL Horizons). Les sondes n’apparaissent que sur les 60 jours couverts par leurs données. Loin d’aujourd’hui, les positions des petits corps deviennent approximatives (attraction des planètes négligée). Touchez un petit corps pour voir son orbite, une planète pour voir ses lunes. Les tailles des points ne sont pas à l’échelle.', 'Positions computed for the date shown (“Date” bar: run time forward or back, from 1800 to 2050): planets (JPL orbital elements), dwarf planets, asteroids, comets and Kuiper belt objects (JPL Small-Body Database orbits), probes (JPL Horizons). Probes only appear during the 60 days covered by their data. Far from today, small-body positions become approximate (planetary perturbations ignored). Tap a small body to see its orbit, a planet to see its moons. Dot sizes are not to scale.'),
       moons: tx(`${level.nMoons ?? 0} lune(s) connue(s), sur des orbites à leur vraie taille (demi-grand axe, Système solaire OpenData) ; disque coloré : la planète à sa vraie taille. Les lunes sont placées à un endroit quelconque de leur orbite (position actuelle non calculée) et toutes les orbites sont dessinées à plat.`, `${level.nMoons ?? 0} known moon(s), on orbits at their true size (semi-major axis, Système solaire OpenData); coloured disc: the planet at its true size. Moons are placed anywhere on their orbit (current position not computed) and all orbits are drawn flat.`),
       galaxy: tx('Gros plan : la galaxie et ses voisines à leur vraie position et à leur vraie taille (halo = grand axe mesuré ; la forme et l’orientation exactes ne sont pas représentées).', 'Close-up: the galaxy and its neighbours at their true position and size (halo = measured major axis; exact shape and orientation are not shown).'),
       system: tx(`Orbites dessinées comme des cercles dont le rayon est le demi-grand axe (UA) ; cercle bleu : orbite de la Terre (1 UA), pour comparer${level.hz ? ' ; anneau vert : zone habitable calculée' : ''}. Les planètes sont placées à un endroit quelconque de leur orbite : leur position actuelle n’est pas calculée.${level.noOrbit ? ` ${level.noOrbit} planète(s) sans demi-grand axe connu ne sont pas dessinées.` : ''}`, `Orbits drawn as circles whose radius is the semi-major axis (AU); blue circle: Earth’s orbit (1 AU), for comparison${level.hz ? '; green ring: computed habitable zone' : ''}. Planets are placed anywhere on their orbit: their current position is not computed.${level.noOrbit ? ` ${level.noOrbit} planet(s) without a known semi-major axis are not drawn.` : ''}`),
@@ -566,9 +609,15 @@ export async function mount(root) {
   function resize() { const w = canvasBox.clientWidth, h = canvasBox.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); dirty = true; }
   new ResizeObserver(resize).observe(canvasBox);
   controls.addEventListener('change', () => { dirty = true; });
-  let last = 0;
+  let last = 0, lastT = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+    if (playing && level.k === 'solar') {
+      const next = simMs + playing * speedDays * 86400000 * dt;
+      if (next <= T_MIN || next >= T_MAX) { playing = 0; drawTime(); }
+      setTime(next);
+    }
     if (anim) {
       const k = Math.min(1, (t - anim.t0) / anim.dur), e = easing(k);
       camera.position.lerpVectors(anim.fromP, anim.toP, e); controls.target.lerpVectors(anim.fromT, anim.toT, e); dirty = true;
@@ -604,5 +653,5 @@ export async function mount(root) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('m3-full')) pseudo(false); });
 
   drawFs(); resize(); setLevel({ k: 'universe' }); requestAnimationFrame(frame);
-  document.addEventListener('langchange', () => { drawFilters(); drawCrumbs(); drawTours(); drawHint(); drawFs(); labelsCache = null; dirty = true; drawPanel(); });
+  document.addEventListener('langchange', () => { drawFilters(); drawTime(); drawCrumbs(); drawTours(); drawHint(); drawFs(); labelsCache = null; dirty = true; drawPanel(); });
 }
