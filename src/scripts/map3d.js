@@ -65,8 +65,9 @@ export async function mount(root) {
   const tours = el('div', { class: 'm3-tours', role: 'group', 'aria-label': tx('Voyages proposés', 'Suggested trips') });
   const hint = el('p', { class: 'm3-hint' });
   const move = el('div', { class: 'm3-move', role: 'group', 'aria-label': tx('Avancer ou reculer', 'Move forward or back') });
+  const fsBtn = el('button', { type: 'button', class: 'btn m3-fs', 'aria-pressed': 'false' });
   root.replaceChildren(
-    el('div', { class: 'm3-top' }, viewBar, el('div', { class: 'm3-find' }, el('label', { for: 'm3-q', class: 'sr', text: tx('Chercher un astre', 'Search an object') }), search, results)),
+    el('div', { class: 'm3-top' }, viewBar, fsBtn, el('div', { class: 'm3-find' }, el('label', { for: 'm3-q', class: 'sr', text: tx('Chercher un astre', 'Search an object') }), search, results)),
     tours,
     el('div', { class: 'm3-main' }, el('div', { class: 'm3-wrap' }, canvasBox, labels, move), panel),
     hint);
@@ -254,7 +255,8 @@ export async function mount(root) {
       panel.replaceChildren(el('p', { class: 'm3-empty', text: tx('Touchez ou cliquez un astre, cherchez-le, ou choisissez un voyage proposé.', 'Tap or click an object, search for it, or pick a suggested trip.') }));
       return;
     }
-    const head = [el('p', { class: 'm3-kind', text: it.k === 'p' ? kindLabel('p') : kindLabel(it.k) }), el('h2', { class: 'm3-name', text: name(it) })];
+    const head = [el('button', { type: 'button', class: 'm3-close', 'aria-label': tx('Fermer la fiche', 'Close the panel'), onclick: () => select(null, false), text: '✕' }),
+      el('p', { class: 'm3-kind', text: it.k === 'p' ? kindLabel('p') : kindLabel(it.k) }), el('h2', { class: 'm3-name', text: name(it) })];
     const facts = [];
     if (it.dirOnly) facts.push(tx('Centre de la Voie lactée. Sa direction est connue, mais sa distance ne figure pas dans les données de l’encyclopédie : la flèche montre seulement la direction.', 'Centre of the Milky Way. Its direction is known, but its distance is not in the encyclopedia’s data: the arrow only shows the direction.'));
     else if (it.k === 'p') facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée, éléments orbitaux du JPL).`, `Today ${fmt(it.au)} AU from the Sun (computed position, JPL orbital elements).`));
@@ -354,6 +356,30 @@ export async function mount(root) {
     renderer.render(scene, camera);
     if (t - last > 60 || !anim) { drawLabels(); last = t; }
   }
+  // ---------- plein écran : API du navigateur, ou à défaut la carte posée par-dessus la page (iPhone…) ----------
+  const fsEl = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
+  const isFull = () => fsEl() === root || root.classList.contains('m3-full');
+  const pseudo = on => { root.classList.toggle('m3-full', on); document.body.classList.toggle('m3-lock', on); drawFs(); };
+  function toggleFs() {
+    if (isFull()) { if (fsEl()) (document.exitFullscreen ?? document.webkitExitFullscreen).call(document); else pseudo(false); return; }
+    const req = root.requestFullscreen ?? root.webkitRequestFullscreen;
+    if (!req) { pseudo(true); return; }
+    // certains navigateurs (vues intégrées, anciens Safari) refusent ou ignorent la demande : si le plein écran n'est pas
+    // actif peu après, la carte est simplement agrandie par-dessus la page
+    const fallback = () => { if (!fsEl()) pseudo(true); };
+    const p = req.call(root);
+    if (p?.then) { p.then(() => setTimeout(fallback, 300), () => pseudo(true)); setTimeout(fallback, 1200); } else setTimeout(fallback, 600);
+  }
+  function drawFs() {
+    const on = isFull();
+    fsBtn.textContent = on ? tx('✕ Quitter le plein écran', '✕ Exit full screen') : tx('⛶ Plein écran', '⛶ Full screen');
+    fsBtn.setAttribute('aria-pressed', String(on)); dirty = true;
+  }
+  fsBtn.addEventListener('click', toggleFs);
+  document.addEventListener('fullscreenchange', drawFs); document.addEventListener('webkitfullscreenchange', drawFs);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('m3-full')) pseudo(false); });
+  drawFs();
+
   drawControls(); setView('stars'); resize(); drawPanel(); requestAnimationFrame(frame);
-  document.addEventListener('langchange', () => { drawControls(); drawHint(); labelsCache = null; dirty = true; drawPanel(); });
+  document.addEventListener('langchange', () => { drawControls(); drawHint(); drawFs(); labelsCache = null; dirty = true; drawPanel(); });
 }

@@ -370,3 +370,29 @@ a.gm-card:hover, a.gm-card:focus-visible { border-color: var(--acc); transform: 
   .top .search { order: 5; flex: 1 0 100%; }
   .top .doc-link { padding: 6px 9px; font-size: 14px; }
 }
+/* carte 3D en plein écran (API du navigateur, ou classe .m3-full posée par-dessus la page quand l'API n'existe pas) */
+.m3:fullscreen, .m3.m3-full { width: 100vw; height: 100vh; height: 100dvh; left: 0; transform: none; margin: 0; padding: 10px; background: var(--bg); display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.m3.m3-full { position: fixed; inset: 0; z-index: 1000; }
+body.m3-lock { overflow: hidden; }
+.m3:fullscreen .m3-tours, .m3.m3-full .m3-tours { margin: 0; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.m3:fullscreen .m3-tours > *, .m3.m3-full .m3-tours > * { flex: none; }
+.m3:fullscreen .m3-main, .m3.m3-full .m3-main { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.m3:fullscreen .m3-stage, .m3.m3-full .m3-stage { height: 100%; min-height: 0; }
+.m3:fullscreen .m3-panel, .m3.m3-full .m3-panel { max-height: none; height: 100%; }
+.m3:fullscreen .m3-hint, .m3.m3-full .m3-hint { display: none; }
+@media (max-width: 900px) {
+  /* sur téléphone en plein écran, la fiche se pose en bas de la carte au lieu de la repousser */
+  .m3:fullscreen .m3-main, .m3.m3-full .m3-main { position: relative; display: block; }
+  .m3:fullscreen .m3-wrap, .m3.m3-full .m3-wrap { height: 100%; }
+  .m3:fullscreen .m3-panel, .m3.m3-full .m3-panel { position: absolute; left: 8px; right: 8px; bottom: 8px; height: auto; max-height: 45%; z-index: 3; background: #111a2eee; }
+  .m3:fullscreen .m3-panel:has(.m3-empty), .m3.m3-full .m3-panel:has(.m3-empty) { display: none; }
+  .m3:fullscreen .m3-move, .m3.m3-full .m3-move { bottom: auto; top: 10px; }
+}
+.m3-panel { position: relative; }
+.m3-close { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg2); color: var(--text); cursor: pointer; font-size: 15px; }
+.m3-close:hover, .m3-close:focus-visible { border-color: var(--acc); }
+@media (max-width: 900px) {
+  .m3:fullscreen .m3-top .btn, .m3.m3-full .m3-top .btn { padding: 5px 8px; font-size: 13px; }
+  .m3:fullscreen .m3-search, .m3.m3-full .m3-search { padding: 6px 10px; }
+  .m3:fullscreen .m3-panel, .m3.m3-full .m3-panel { max-height: 40%; }
+}
