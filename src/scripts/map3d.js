@@ -157,6 +157,9 @@ export async function mount(root) {
   const galaxies = all.filter(p => p.k === 'g'), inside = all.filter(p => p.k !== 'g');
   const name = p => (lang() === 'fr' && p.nf ? p.nf : p.n);
   const MW = { id: 'milky-way', n: 'Milky Way (our galaxy)', nf: 'Voie lactée (notre galaxie)', k: 'mw', pos: new THREE.Vector3(), dist: 0 };
+  const BG_GALAXIES = ['andromeda-galaxy', 'large-magellanic-cloud', 'small-magellanic-cloud', 'triangulum-galaxy'];
+  const placeBg = () => { for (const it of items) if (it.bg) it.v.copy(camera.position).addScaledVector(it.dir, camera.far * 0.4); };
+  const labelText = it => (it.bg ? tx(`${name(it)} (hors de la Voie lactée)`, `${name(it)} (outside the Milky Way)`) : name(it));
   const SUN = () => ({ id: 'sun', n: 'Sun', nf: 'Soleil', k: 'sun', pos: new THREE.Vector3(), dist: 0 });
 
   function addPoints(list, mapPos) {
@@ -204,6 +207,9 @@ export async function mount(root) {
         scene.add(new THREE.ArrowHelper(dir, new THREE.Vector3(), len, 0xb07cff, len * 0.08, len * 0.04));
         items.push({ id: 'sagittarius-a', n: 'Sagittarius A*', nf: null, k: 'b', v: dir.clone().multiplyScalar(len), dirOnly: true });
       }
+      // galaxies visibles à l'œil nu dans le fond (ciel de Gaia) : on les nomme, en précisant qu'elles sont HORS de la Voie lactée.
+      // Pas de point : seulement une étiquette posée dans leur vraie direction, sur le fond, qui suit la caméra comme lui.
+      for (const id of BG_GALAXIES) { const g = byId.get(id); if (g) items.push({ ...g, bg: true, dir: g.pos.clone().normalize(), v: new THREE.Vector3() }); }
       camera.position.set(120, 90, 260); controls.target.set(0, 0, 0);
     } else if (lv.k === 'solar') {
       skyMat.uniforms.toGal.value = SOLAR_TO_GAL; pointMat.uniforms.uScale.value = 40;
@@ -286,7 +292,7 @@ export async function mount(root) {
   }
   function select(it, travel = true) {
     selected = it; ring.visible = !!it; if (it) ring.position.copy(it.v);
-    if (it && travel) flyTo(it.v, travelDistance(it));
+    if (it && travel && !it.bg) flyTo(it.v, travelDistance(it));
     drawPanel(); dirty = true;
   }
   // trouver un astre où qu'il soit : on se place au bon niveau, puis on le sélectionne
@@ -339,6 +345,7 @@ export async function mount(root) {
   const getFiche = async id => { if (!fiche.has(id)) fiche.set(id, await fetchJson(`/data/o/${encodeURIComponent(id)}.json`)); return fiche.get(id); };
   function enterButton(it) {
     const b = (text, fn) => el('button', { type: 'button', class: 'btn primary m3-enter', onclick: fn, text });
+    if (it.bg) return b(tx('Aller la voir (Univers proche) →', 'Go and see it (Nearby universe) →'), () => goTo(it.id));
     if (it.k === 'mw') return b(tx('Entrer dans la Voie lactée →', 'Enter the Milky Way →'), () => enter({ k: 'milkyway' }, it.v));
     if (it.k === 'g' && level.k === 'universe') return b(tx('Voir de plus près →', 'Take a closer look →'), () => enter({ k: 'galaxy', id: it.id }, it.v));
     if (it.k === 'sun' && level.k === 'milkyway') return b(tx('Entrer dans le Système solaire →', 'Enter the Solar System →'), () => enter({ k: 'solar' }, it.v));
@@ -352,15 +359,16 @@ export async function mount(root) {
       el('p', { class: 'm3-kind', text: kindLabel(it.k) }), el('h2', { class: 'm3-name', text: name(it) })];
     const facts = [];
     if (it.k === 'mw') facts.push(tx('Notre galaxie. Le Soleil et tous les astres de l’encyclopédie, sauf les autres galaxies, s’y trouvent.', 'Our galaxy. The Sun and every object in the encyclopedia, except the other galaxies, are inside it.'));
+    else if (it.bg) facts.push(tx(`Cette galaxie ne fait pas partie de la Voie lactée. On la voit dans le fond parce qu’il s’agit d’une photo du ciel prise depuis le Système solaire, mais elle est beaucoup plus loin que toutes ces étoiles : à environ ${Number(it.dist.toPrecision(2)).toLocaleString(lang())} années-lumière.`, `This galaxy is not part of the Milky Way. It appears in the background because that is a picture of the sky taken from the Solar System, but it lies far beyond all these stars: about ${Number(it.dist.toPrecision(2)).toLocaleString(lang())} light-years away.`));
     else if (it.dirOnly) facts.push(tx('Centre de la Voie lactée. Sa direction est connue, mais sa distance ne figure pas dans les données de l’encyclopédie : la flèche montre seulement la direction.', 'Centre of the Milky Way. Its direction is known, but its distance is not in the encyclopedia’s data: the arrow only shows the direction.'));
     else if (it.k === 'p' || it.k === 'dp') facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée, éléments orbitaux du JPL).`, `Today ${fmt(it.au)} AU from the Sun (computed position, JPL orbital elements).`));
     else if (it.k === 'x') facts.push(tx(`Orbite : ${fmt(it.a)} UA de son étoile (demi-grand axe).`, `Orbit: ${fmt(it.a)} AU from its star (semi-major axis).`));
-    else if (it.k !== 'sun') facts.push(tx(`À environ ${fmt(it.dist)} années-lumière du Soleil.`, `About ${fmt(it.dist)} light-years from the Sun.`));
+    else if (it.k !== 'sun' && !it.bg) facts.push(tx(`À environ ${fmt(it.dist)} années-lumière du Soleil.`, `About ${fmt(it.dist)} light-years from the Sun.`));
     if (it.k === 'g' && it.size_ly) facts.push(tx(`Taille : environ ${fmt(it.size_ly)} années-lumière (d’après sa taille dans le ciel et sa distance).`, `Size: about ${fmt(it.size_ly)} light-years (from its size in the sky and its distance).`));
     if (it.k === 'g' && level.k === 'galaxy') facts.push(tx('L’encyclopédie ne contient pas encore d’astre individuel situé dans cette galaxie.', 'The encyclopedia does not yet contain any individual object inside this galaxy.'));
     if (it.np && level.k !== 'system') facts.push(tx(`${it.np} exoplanète${it.np > 1 ? 's' : ''} confirmée${it.np > 1 ? 's' : ''}.`, `${it.np} confirmed exoplanet${it.np > 1 ? 's' : ''}.`));
     const actions = () => el('div', { class: 'm3-actions' }, enterButton(it),
-      it.dirOnly || it.k === 'mw' ? '' : el('button', { type: 'button', class: 'btn', onclick: () => select(it, true), text: tx('Y aller', 'Go there') }),
+      it.dirOnly || it.bg || it.k === 'mw' ? '' : el('button', { type: 'button', class: 'btn', onclick: () => select(it, true), text: tx('Y aller', 'Go there') }),
       o ? el('a', { class: 'btn', href: `/objet/${encodeURIComponent(it.id)}`, text: tx('Fiche complète', 'Full page') }) : '');
     let o = null;
     panel.replaceChildren(...head, ...facts.map(f => el('p', { text: f })), actions(), it.k === 'mw' ? '' : el('p', { class: 'na', text: tx('Chargement de la fiche…', 'Loading the page…') }));
@@ -395,9 +403,9 @@ export async function mount(root) {
     const cands = selected && !labelsCache.includes(selected) ? [selected, ...labelsCache] : labelsCache;
     for (const it of cands) {
       v.copy(it.v).project(camera); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
-      const x = (v.x + 1) / 2 * r.width, y = (1 - v.y) / 2 * r.height, w = name(it).length * 7 + 8, box = [x + 8, y - 8, x + 8 + w, y + 8];
+      const x = (v.x + 1) / 2 * r.width, y = (1 - v.y) / 2 * r.height, w = labelText(it).length * 7 + 8, box = [x + 8, y - 8, x + 8 + w, y + 8];
       if (it !== selected && placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) continue;
-      placed.push(box); out.push(el('span', { class: `m3-lbl k-${it.k}${it === selected ? ' sel' : ''}`, style: `transform:translate(${Math.round(x + 8)}px,${Math.round(y - 8)}px)`, text: name(it) }));
+      placed.push(box); out.push(el('span', { class: `m3-lbl k-${it.k}${it === selected ? ' sel' : ''}`, style: `transform:translate(${Math.round(x + 8)}px,${Math.round(y - 8)}px)`, text: labelText(it) }));
       if (out.length >= 45) break;
     }
     labels.replaceChildren(...out);
@@ -465,6 +473,7 @@ export async function mount(root) {
     dirty = false;
     sky.position.copy(camera.position); sky.scale.setScalar(camera.far * 0.5);
     galSky.position.copy(camera.position); galSky.scale.setScalar(camera.far * 0.4);
+    placeBg(); if (selected?.bg) ring.position.copy(selected.v);
     renderer.render(scene, camera);
     if (t - last > 60 || !anim) { drawLabels(); last = t; }
   }
