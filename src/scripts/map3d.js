@@ -64,12 +64,13 @@ export async function mount(root) {
   const results = el('ul', { class: 'm3-results', role: 'list' });
   const tours = el('div', { class: 'm3-tours', role: 'group', 'aria-label': tx('Voyages proposés', 'Suggested trips') });
   const hint = el('p', { class: 'm3-hint' });
+  const filters = el('div', { class: 'm3-filters', role: 'group', 'aria-label': tx('Catégories affichées', 'Categories shown') });
   const where = el('p', { class: 'm3-where', 'aria-live': 'polite' });
   const move = el('div', { class: 'm3-move', role: 'group', 'aria-label': tx('Avancer ou reculer', 'Move forward or back') });
   const fsBtn = el('button', { type: 'button', class: 'btn m3-fs', 'aria-pressed': 'false' });
   root.replaceChildren(
     el('div', { class: 'm3-top' }, crumbs, fsBtn, el('div', { class: 'm3-find' }, el('label', { for: 'm3-q', class: 'sr', text: tx('Chercher un astre', 'Search an object') }), search, results)),
-    tours,
+    tours, filters,
     el('div', { class: 'm3-main' }, el('div', { class: 'm3-wrap' }, canvasBox, where, labels, move), panel),
     hint);
 
@@ -162,11 +163,45 @@ export async function mount(root) {
   const labelText = it => (it.bg ? tx(`${name(it)} (hors de la Voie lactée)`, `${name(it)} (outside the Milky Way)`) : name(it));
   const SUN = () => ({ id: 'sun', n: 'Sun', nf: 'Soleil', k: 'sun', pos: new THREE.Vector3(), dist: 0 });
 
+  // ---------- filtres : masquer des catégories d'astres (niveau Voie lactée) ----------
+  // Le Soleil, les planètes du Système solaire et les exoplanètes d'un système ne se masquent pas.
+  // Une étoile qui a des exoplanètes forme sa propre catégorie : on peut masquer les autres étoiles et garder celles-ci.
+  const CATS = [['host', 'Étoiles avec exoplanètes', 'Stars with exoplanets'], ['s', 'Autres étoiles', 'Other stars'], ['w', 'Naines blanches', 'White dwarfs'],
+    ['n', 'Étoiles à neutrons', 'Neutron stars'], ['d', 'Naines brunes', 'Brown dwarfs'], ['b', 'Trous noirs', 'Black holes'], ['c', 'Amas d’étoiles', 'Star clusters'],
+    ['e', 'Nébuleuses', 'Nebulae'], ['r', 'Régions du ciel', 'Sky regions']];
+  const catOf = it => (it.bg || ['sun', 'mw', 'p', 'dp', 'x', 'g'].includes(it.k) ? null : it.np && it.k !== 'b' ? 'host' : it.k);
+  const FKEY = 'carte3d-masques';
+  const hidden = new Set((() => { try { return JSON.parse(localStorage.getItem(FKEY)) ?? []; } catch { return []; } })());
+  const visible = it => { const c = catOf(it); return !c || !hidden.has(c); };
+  let gcArrow = null;
+  function applyFilter() {
+    try { localStorage.setItem(FKEY, JSON.stringify([...hidden])); } catch { /* navigation privée */ }
+    const geos = new Set();
+    for (const it of items) if (it._g) { it._g.attributes.size.array[it._i] = visible(it) ? sizeOf(it) : 0; geos.add(it._g); }
+    for (const g of geos) g.attributes.size.needsUpdate = true;
+    if (gcArrow) gcArrow.visible = !hidden.has('b');
+    if (selected && !visible(selected)) select(null, false);
+    labelsCache = null; dirty = true; drawFilters();
+  }
+  function drawFilters() {
+    if (level.k !== 'milkyway') { filters.hidden = true; return; }
+    filters.hidden = false;
+    const count = {}; for (const it of items) { const c = catOf(it); if (c) count[c] = (count[c] ?? 0) + 1; }
+    const shown = CATS.filter(([k]) => count[k]);
+    const btn = (text, fn, extra = {}) => el('button', { type: 'button', class: 'btn', onclick: fn, text, ...extra });
+    filters.replaceChildren(el('span', { class: 'gm-lbl', text: tx('Afficher :', 'Show:') }),
+      ...shown.map(([k, fr, en]) => btn(`${hidden.has(k) ? '○' : '●'} ${tx(fr, en)} (${count[k].toLocaleString(lang())})`,
+        () => { hidden.has(k) ? hidden.delete(k) : hidden.add(k); applyFilter(); }, { 'aria-pressed': String(!hidden.has(k)), class: `btn m3-cat${hidden.has(k) ? ' off' : ''}` })),
+      btn(tx('Tout afficher', 'Show all'), () => { hidden.clear(); applyFilter(); }),
+      btn(tx('Tout masquer', 'Hide all'), () => { for (const [k] of CATS) hidden.add(k); applyFilter(); }));
+  }
+
   function addPoints(list, mapPos) {
     const pos = new Float32Array(list.length * 3), col = new Float32Array(list.length * 3), size = new Float32Array(list.length);
     list.forEach((p, i) => { const v = mapPos(p); p.v = v; pos.set([v.x, v.y, v.z], i * 3); col.set(p.color ?? colorOf(p), i * 3); size[i] = sizeOf(p); });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size', new THREE.BufferAttribute(size, 1));
+    list.forEach((p, i) => { p._g = g; p._i = i; });
     const pts = new THREE.Points(g, pointMat); pts.frustumCulled = false; scene.add(pts);
   }
   const circle = (r, color = 0x2b3d63, opacity = 0.6, n = 128) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: n + 1 }, (_, k) => new THREE.Vector3(r * Math.cos(k / n * 2 * Math.PI), 0, r * Math.sin(k / n * 2 * Math.PI)))),
@@ -180,7 +215,7 @@ export async function mount(root) {
   const trail = lv => { const t = []; for (let x = lv; x; x = parentOf(x)) t.unshift(x); return t; };
 
   async function setLevel(lv, { select: selId = null, travel = true } = {}) {
-    const token = ++levelToken;
+    const token = ++levelToken; gcArrow = null;
     level = lv; scene = new THREE.Scene(); labelsCache = null; selected = null; anim = null;
     // le ciel de Gaia est le ciel vu de l'intérieur de la Voie lactée, depuis le Soleil : il n'apparaît qu'aux niveaux Voie lactée et
     // Système solaire. Hors de notre galaxie (Univers proche, autres galaxies) et autour d'une autre étoile, le fond reste noir.
@@ -204,7 +239,7 @@ export async function mount(root) {
       const gc = data.directions.find(d => d[0] === 'sagittarius-a');
       if (gc) { // Sagittarius A* : direction seule (distance absente des données)
         const dir = new THREE.Vector3(gc[3], gc[4], gc[5]).normalize(), len = 2000;
-        scene.add(new THREE.ArrowHelper(dir, new THREE.Vector3(), len, 0xb07cff, len * 0.08, len * 0.04));
+        gcArrow = new THREE.ArrowHelper(dir, new THREE.Vector3(), len, 0xb07cff, len * 0.08, len * 0.04); scene.add(gcArrow);
         items.push({ id: 'sagittarius-a', n: 'Sagittarius A*', nf: null, k: 'b', v: dir.clone().multiplyScalar(len), dirOnly: true });
       }
       // galaxies visibles à l'œil nu dans le fond (ciel de Gaia) : on les nomme, en précisant qu'elles sont HORS de la Voie lactée.
@@ -239,6 +274,8 @@ export async function mount(root) {
     scene.add(ring); ring.visible = false;
     drawCrumbs(); drawHint(); drawTours(); dirty = true;
     const it = selId ? items.find(p => p.id === selId) : lv.k === 'universe' ? items[0] : null;
+    if (it && catOf(it) && lv.k === 'milkyway') hidden.delete(catOf(it));
+    applyFilter();
     if (it) select(it, travel && !!selId); else drawPanel();
   }
 
@@ -311,6 +348,7 @@ export async function mount(root) {
     const r = renderer.domElement.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, tol = e.pointerType === 'touch' ? 24 : 14;
     let best = null, bd = tol; const v = new THREE.Vector3();
     for (const it of items) {
+      if (!visible(it)) continue;
       v.copy(it.v).project(camera); if (v.z > 1 || v.z < -1) continue;
       const d = Math.hypot((v.x + 1) / 2 * r.width - mx, (1 - v.y) / 2 * r.height - my);
       if (d < bd) { bd = d; best = it; }
@@ -399,7 +437,7 @@ export async function mount(root) {
   const important = it => ['p', 'dp', 'x', 'sun', 'mw', 'b', 'g', 'c', 'e'].includes(it.k) || it.vmag < 1.6 || TOUR_MW.includes(it.id) || TOUR_SYSTEMS.includes(it.id);
   function drawLabels() {
     const r = renderer.domElement.getBoundingClientRect(), placed = [], v = new THREE.Vector3(), out = [];
-    labelsCache ??= items.filter(important);
+    labelsCache ??= items.filter(it => important(it) && visible(it));
     const cands = selected && !labelsCache.includes(selected) ? [selected, ...labelsCache] : labelsCache;
     for (const it of cands) {
       v.copy(it.v).project(camera); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
@@ -497,5 +535,5 @@ export async function mount(root) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('m3-full')) pseudo(false); });
 
   drawFs(); resize(); setLevel({ k: 'universe' }); requestAnimationFrame(frame);
-  document.addEventListener('langchange', () => { drawCrumbs(); drawTours(); drawHint(); drawFs(); labelsCache = null; dirty = true; drawPanel(); });
+  document.addEventListener('langchange', () => { drawFilters(); drawCrumbs(); drawTours(); drawHint(); drawFs(); labelsCache = null; dirty = true; drawPanel(); });
 }
