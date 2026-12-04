@@ -133,3 +133,12 @@ test('distances des étoiles : source de la parallaxe indiquée, Gaia pour la ma
   assert.ok(withPlx > 300 && gaia / withPlx > 0.5, `Gaia : ${gaia} sur ${withPlx}`);
   assert.match(detail('lodestar').props.dist.ref.t, /Hipparcos/, 'Polaris, trop brillante pour Gaia : parallaxe Hipparcos');
 });
+
+// Une distance n'est déduite d'une parallaxe que si celle-ci est mesurée à mieux de 50 % (sinon : non disponible).
+test('distances par parallaxe : jamais à partir d’une parallaxe trop imprécise', opt, () => {
+  for (const c of index.filter(c => c.k === 'star' && c.d)) {
+    const p = detail(c.i).props?.dist; if (p?.calcNote !== 'plx') continue;
+    assert.ok(Number.isFinite(p.ep) && Number.isFinite(p.em), `${c.i} : distance par parallaxe sans incertitude fiable`);
+  }
+  assert.ok(!detail('bet-phe').props?.dist, 'β Phe : parallaxe 0,12 ± 14,6 mas, la distance doit rester non disponible');
+});

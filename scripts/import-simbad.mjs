@@ -178,8 +178,11 @@ for (const [oid, o] of objs) {
   const props = {};
   const P = (k, v, u, g, extra = {}) => { if (v != null) props[k] = { v, u, g, s: 'simbad', ...extra }; };
   const plx = num(r.plx_value);
-  if (plx && plx > 0 && (cat === 'star')) {
-    const e = num(r.plx_err), d = 1000 / plx, ok = e && plx - e > 0 && e / plx < 0.5; // incertitude fournie seulement si la parallaxe est fiable
+  const plxErr = num(r.plx_err);
+  // Distance déduite de la parallaxe SEULEMENT si celle-ci est mesurée à mieux de 50 % : au-delà (ex. β Phe : 0,12 ± 14,6 mas),
+  // 1000 / parallaxe ne veut rien dire, la distance reste « non disponible ».
+  if (plx && plx > 0 && (cat === 'star') && plxErr && plxErr / plx < 0.5) {
+    const e = plxErr, d = 1000 / plx, ok = true;
     // catalogue d'où vient la parallaxe (publication citée par SIMBAD) : affiché sur la fiche, avec le lien vers la publication
     const pr = r.plx_bibcode ? { ...ref(r.plx_bibcode), t: plxCatalogue(r.plx_bibcode) } : null;
     P('dist', +d.toPrecision(5), 'pc', 'sys', { calc: true, calcNote: 'plx', ...(pr ? { ref: pr } : {}), ...(ok ? { ep: +(1000 / (plx - e) - d).toPrecision(2), em: -+(d - 1000 / (plx + e)).toPrecision(2) } : {}) });

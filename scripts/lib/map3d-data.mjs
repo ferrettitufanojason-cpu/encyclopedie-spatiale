@@ -22,11 +22,14 @@ export function buildMapData(objects, hostPlanets, built) {
     const [x, y, z] = toScene(o.ra, o.dec, ly);
     const teff = num(o.props?.teff) ?? num(o.props?.st_teff);
     const vmag = num(o.props?.vmag);
-    points.push([o.id, o.name, nf, k, round(x), round(y), round(z), teff ? Math.round(teff) : 0, vmag ?? 99, (hostPlanets.get(o.id) ?? []).length]);
+    // taille réelle d'une galaxie, d'un amas ou d'une nébuleuse : grand axe apparent (SIMBAD, minutes d'arc) × distance
+    const ang = ['g', 'c', 'e', 'r'].includes(k) ? num(o.props?.ang_major) : null, angMin = num(o.props?.ang_minor);
+    const size = ang ? Math.round(ly * (ang / 60) * Math.PI / 180) : 0, ratio = ang && angMin ? Number((angMin / ang).toFixed(2)) : 0;
+    points.push([o.id, o.name, nf, k, round(x), round(y), round(z), teff ? Math.round(teff) : 0, vmag ?? 99, (hostPlanets.get(o.id) ?? []).length, size, ratio]);
   }
   return {
     built, frame: 'galactique (x : centre de la Voie lactée, y : pôle nord galactique), années-lumière',
-    fields: ['id', 'name', 'name_fr', 'kind', 'x_ly', 'y_ly', 'z_ly', 'teff_K', 'vmag', 'n_exoplanets'],
+    fields: ['id', 'name', 'name_fr', 'kind', 'x_ly', 'y_ly', 'z_ly', 'teff_K', 'vmag', 'n_exoplanets', 'size_ly', 'axis_ratio'],
     points, directions, unplaced,
     sky: { src: '/carte-3d/ciel-gaia-edr3.jpg', credit: 'ESA/Gaia/DPAC', license: 'CC BY-SA 3.0 IGO', source: 'https://commons.wikimedia.org/wiki/File:Interactive_map_of_the_sky_from_Gaia%E2%80%99s_Early_Data_Release_3_ESA25364661.png' },
   };

@@ -12159,7 +12159,7 @@ x-car,x Car,,star,spectral-G,x Car,,,14640,5729,,,167.147453191,-58.975038633492
 ome-car,ω Car,,star,spectral-B,ome Car,,,393.1,13092,,,153.43425247860876,-70.0379064474,simbad,2025-11-05,https://encyclopedie-spatiale.example/objet/ome-car
 q-car,q Car,,star,spectral-K,q Car,,,757.7,4500,,,154.27073140194167,-61.33230464139612,simbad,2026-02-05,https://encyclopedie-spatiale.example/objet/q-car
 s-car,s Car,,star,spectral-F,s Car,,,1545,7000,,,156.96970738780956,-58.73940617500779,simbad,2026-05-26,https://encyclopedie-spatiale.example/objet/s-car
-bet-phe,β Phe,,star,spectral-G,bet Phe,,,27180,5116,,,16.520997989851963,-46.71841069311463,simbad,2025-11-04,https://encyclopedie-spatiale.example/objet/bet-phe
+bet-phe,β Phe,,star,spectral-G,bet Phe,,,,5116,,,16.520997989851963,-46.71841069311463,simbad,2025-11-04,https://encyclopedie-spatiale.example/objet/bet-phe
 zet-vol,ζ Vol,,star,spectral-G,zet Vol,,,145.4,4825,,,115.45524596810628,-72.60609911449887,simbad,2026-10-09,https://encyclopedie-spatiale.example/objet/zet-vol
 mu-vel,μ Vel,,star,spectral-G,mu. Vel,,,112.3,5060,,,161.69239624144333,-49.420259938983605,simbad,2026-07-24,https://encyclopedie-spatiale.example/objet/mu-vel
 del-phe,δ Phe,,star,spectral-G,del Phe,,,143.1,4824,,,22.81293372607833,-49.07270281348056,simbad,2026-08-09,https://encyclopedie-spatiale.example/objet/del-phe
@@ -12182,7 +12182,7 @@ rasalhague,Rasalhague,,star,spectral-A,alf Oph,,,48.58,7923,,,263.73362272030505
 eps-ser,ε Ser,,star,spectral-A,eps Ser,,,71.95,8196,,,237.7040219606796,4.477730970842778,simbad,2026-07-24,https://encyclopedie-spatiale.example/objet/eps-ser
 eta-aql,η Aql,,star,spectral-F,eta Aql,,,888.4,5612,,,298.1182038432421,1.0056588834763889,simbad,2026-07-16,https://encyclopedie-spatiale.example/objet/eta-aql
 ksi-ser,ξ Ser,,star,spectral-A,ksi Ser,,,99.19,7244,,,264.39666582704876,-15.398555763609995,simbad,2026-07-24,https://encyclopedie-spatiale.example/objet/ksi-ser
-polis,Polis,,star,spectral-B,mu. Sgr,,,36240,,,,273.4408701670833,-21.058831686944444,simbad,2026-02-11,https://encyclopedie-spatiale.example/objet/polis
+polis,Polis,,star,spectral-B,mu. Sgr,,,,,,,273.4408701670833,-21.058831686944444,simbad,2026-02-11,https://encyclopedie-spatiale.example/objet/polis
 bet01-sco,Acrab,,star,spectral-B,bet01 Sco,,,404.2,30540,,,241.3592999275,-19.805452782777778,simbad,2026-07-24,https://encyclopedie-spatiale.example/objet/bet01-sco
 ome-sco,ω Sco,,star,spectral-B,ome Sco,,,459.7,27460,,,241.70177077785254,-20.669188851758612,simbad,2026-08-27,https://encyclopedie-spatiale.example/objet/ome-sco
 nunki,Nunki,,star,spectral-B,sig Sgr,,,227.8,21680,,,283.81636040649323,-26.29672411476388,simbad,2026-05-20,https://encyclopedie-spatiale.example/objet/nunki
@@ -12232,7 +12232,7 @@ propus,Propus,,star,spectral-M,eta Gem,,,689.4,3600,,,93.71935536055373,22.50678
 zet-lep,ζ Lep,,star,spectral-A,zet Lep,,,72.81,8472,,,86.73892235277415,-14.82195015846389,simbad,2026-07-24,https://encyclopedie-spatiale.example/objet/zet-lep
 gam-lep,γ Lep,,star,spectral-F,gam Lep,,,29.04,6323,,,86.115794237325,-22.448385487848334,simbad,2026-09-07,https://encyclopedie-spatiale.example/objet/gam-lep
 phact,Phact,,star,spectral-B,alf Col,,,286.1,13490,,,84.91225429958334,-34.07410971972223,simbad,2026-06-08,https://encyclopedie-spatiale.example/objet/phact
-sig-ori,σ Ori,,star,spectral-O,sig Ori,,,1073,33000,,,84.68652242855,-2.60007866108,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/sig-ori
+sig-ori,σ Ori,,star,spectral-O,sig Ori,,,,33000,,,84.68652242855,-2.60007866108,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/sig-ori
 zet-tau,Tianguan,,star,spectral-B,zet Tau,,,445,21135,,,84.41118926291666,21.14254411222222,simbad,2026-10-08,https://encyclopedie-spatiale.example/objet/zet-tau
 nihal,Nihal,,star,spectral-G,bet Lep,,,156.3,5237,,,82.06134536679916,-20.759443885748333,simbad,2026-07-24,https://encyclopedie-spatiale.example/objet/nihal
 mintaka,Mintaka,,star,spectral-O,del Ori,,,692.5,30100,,,83.00166705557675,-0.29909510708333326,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/mintaka
@@ -12836,7 +12836,7 @@ vela-pulsar,Vela Pulsar,Pulsar de la Voile,star,pulsar,Vela Pulsar,,,,,,,128.836
 hulse-taylor-pulsar-psr-b1913+16,Hulse-Taylor pulsar (PSR B1913+16),Pulsar de Hulse-Taylor (PSR B1913+16),star,pulsar,PSR J1915+1606,,,,,,,288.866666625,16.107612055555556,simbad,2026-09-14,https://encyclopedie-spatiale.example/objet/hulse-taylor-pulsar-psr-b1913%2B16
 psr-b1919+21,PSR B1919+21,,star,pulsar,PSR B1919+21,,,,,,,290.4367291666667,21.883958333333332,simbad,2026-07-28,https://encyclopedie-spatiale.example/objet/psr-b1919%2B21
 psr-b1937+21,PSR B1937+21,,star,pulsar,PSR B1937+21.4,,,,,,,294.9106670666667,21.5830932,simbad,2026-09-24,https://encyclopedie-spatiale.example/objet/psr-b1937%2B21
-psr-j0348+0432,PSR J0348+0432,,star,pulsar,PSR J0348+0432,,,6940,,,,57.181817988949994,4.53651720035,simbad,2026-10-08,https://encyclopedie-spatiale.example/objet/psr-j0348%2B0432
+psr-j0348+0432,PSR J0348+0432,,star,pulsar,PSR J0348+0432,,,,,,,57.181817988949994,4.53651720035,simbad,2026-10-08,https://encyclopedie-spatiale.example/objet/psr-j0348%2B0432
 psr-j0437-4715,PSR J0437-4715,,star,pulsar,PSR J0437-47,,,459.3,,,,69.31583107574,-47.25237343101,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/psr-j0437-4715
 double-pulsar-psr-j0737-3039a,Double Pulsar (PSR J0737-3039A),Double pulsar (PSR J0737-3039A),star,pulsar,PSR J0737-3039A,,,,,,,114.46352787500003,-30.661302638888888,simbad,2026-09-14,https://encyclopedie-spatiale.example/objet/double-pulsar-psr-j0737-3039a
 psr-j0740+6620,PSR J0740+6620,,star,pulsar,PSR J0740+6620,,,,,,,115.19082916666667,66.34266666666667,simbad,2026-10-08,https://encyclopedie-spatiale.example/objet/psr-j0740%2B6620
@@ -12850,7 +12850,7 @@ v404-cygni,V404 Cygni,V404 du Cygne,star,black-hole,V404 Cyg,,,10790,,,,306.0159
 a0620-00-v616-monocerotis,A0620-00 (V616 Monocerotis),,star,black-hole,1A 0620-00,,,4680,,,,95.68559327388,-0.34563623903999996,simbad,2026-10-06,https://encyclopedie-spatiale.example/objet/a0620-00-v616-monocerotis
 centaurus-x-3,Centaurus X-3,Centaure X-3,star,neutron-star,V779 Cen,,,23520,,,,170.31288355522,-60.62378618461,simbad,2026-10-02,https://encyclopedie-spatiale.example/objet/centaurus-x-3
 scorpius-x-1,Scorpius X-1,Scorpion X-1,star,neutron-star,V818 Sco,,,7590,,,,244.97945527876,-15.640282685150003,simbad,2026-10-08,https://encyclopedie-spatiale.example/objet/scorpius-x-1
-gx-339-4,GX 339-4,,star,black-hole,V821 Ara,,,16240,,,,255.7057818297,-48.78974665404001,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/gx-339-4
+gx-339-4,GX 339-4,,star,black-hole,V821 Ara,,,,,,,255.7057818297,-48.78974665404001,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/gx-339-4
 g-29-38,G 29-38,,star,white-dwarf,ZZ Psc,,,57.16,11562,,,352.19848545325124,5.2483986254175,simbad,2026-09-29,https://encyclopedie-spatiale.example/objet/g-29-38
 wd-1145+017,WD 1145+017,,star,white-dwarf,LBQS 1145+0145,,,475.9,15900,,,177.14012382903,1.4831723463499997,simbad,2026-08-18,https://encyclopedie-spatiale.example/objet/wd-1145%2B017
 cygnus-x-1,Cygnus X-1,Cygnus X-1,star,black-hole,HD 226868,,,7348,28000,,,299.59031556498,35.20160680908,simbad,2026-10-08,https://encyclopedie-spatiale.example/objet/cygnus-x-1

@@ -396,3 +396,12 @@ body.m3-lock { overflow: hidden; }
   .m3:fullscreen .m3-search, .m3.m3-full .m3-search { padding: 6px 10px; }
   .m3:fullscreen .m3-panel, .m3.m3-full .m3-panel { max-height: 40%; }
 }
+/* carte 3D : fil des niveaux (Univers proche › Voie lactée › …) */
+.m3-crumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.m3-trail { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 15px; }
+.m3-trail li + li::before { content: '›'; color: var(--mute); margin: 0 6px 0 2px; }
+.m3-trail [aria-current] { font-weight: 700; color: var(--text); }
+.m3-crumb { background: none; border: 0; color: var(--acc); font: inherit; cursor: pointer; padding: 4px 2px; text-decoration: underline; }
+.m3-back { padding: 6px 10px; }
+.m3-where { position: absolute; left: 10px; top: 8px; margin: 0; z-index: 2; padding: 3px 10px; border-radius: 999px; background: #0d1424cc; border: 1px solid var(--line); font-size: 13px; pointer-events: none; }
+.m3-enter { font-weight: 700; }
