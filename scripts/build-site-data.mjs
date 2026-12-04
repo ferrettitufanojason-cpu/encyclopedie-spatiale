@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, DATA_DIR } from './lib/common.mjs';
 import { buildGamesData } from './lib/games-data.mjs';
-import { buildMapData } from './lib/map3d-data.mjs';
+import { buildMapData, buildGalaxySky } from './lib/map3d-data.mjs';
 
 const OUT = join(ROOT, 'public', 'data');
 await rm(OUT, { recursive: true, force: true });
@@ -149,6 +149,8 @@ await writeFile(join(OUT, 'index.json'), JSON.stringify(index));
 await writeFile(join(OUT, 'jeux.json'), JSON.stringify(buildGamesData(objects, images, today)));
 // carte 3D (/carte-3d/) : étoiles et régions placées en coordonnées galactiques
 await writeFile(join(OUT, 'carte3d.json'), JSON.stringify(buildMapData(objects, hostPlanets, today)));
+// fond de la carte hors de la Voie lactée : galaxies réelles (SIMBAD) dans leur vraie direction
+if (existsSync(join(DATA_DIR, 'galaxy-sky.json'))) await writeFile(join(OUT, 'ciel-galaxies.json'), JSON.stringify(buildGalaxySky(JSON.parse(await readFile(join(DATA_DIR, 'galaxy-sky.json'), 'utf8')))));
 
 // ---- exports ouverts (CSV UTF-8 avec BOM pour Excel) : un fichier global + un par catégorie ----
 const EXP = join(ROOT, 'public', 'export');

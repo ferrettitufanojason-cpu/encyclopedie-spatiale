@@ -53,3 +53,20 @@ test('trous noirs découverts par Gaia présents à leur distance (parallaxe Gai
   near(Math.hypot(sgr[3], sgr[4], sgr[5]), 1, 0.01, 'direction unitaire');
   assert.ok(sgr[3] > 0.99, 'Sagittarius A* est dans la direction du centre galactique (axe x)');
 });
+
+const GS = join(ROOT, 'public', 'data', 'ciel-galaxies.json');
+test('ciel des galaxies : directions unitaires, magnitudes B ≤ 15 (arrondies), zone d’évitement presque vide', { skip: existsSync(GS) ? false : 'ciel-galaxies.json absent' }, () => {
+  const s = JSON.parse(readFileSync(GS, 'utf8'));
+  const a = new Int16Array(Uint8Array.from(Buffer.from(s.data, 'base64')).buffer);
+  assert.equal(a.length, s.n * 4); assert.ok(s.n > 5000, `${s.n} galaxies`);
+  assert.ok(s.source?.url, 'source citée');
+  let lowLat = 0;
+  for (let i = 0; i < s.n; i++) {
+    const [x, y, z, b] = [a[i * 4] / 32767, a[i * 4 + 1] / 32767, a[i * 4 + 2] / 32767, a[i * 4 + 3] / 100];
+    near(Math.hypot(x, y, z), 1, 0.001, `galaxie ${i} : direction unitaire`);
+    assert.ok(b <= 15 && b > -2, `galaxie ${i} : magnitude B ${b}`);
+    if (Math.abs(y) < Math.sin(5 * Math.PI / 180)) lowLat++; // |latitude galactique| < 5°
+  }
+  // 5° de part et d'autre du plan = 8,7 % du ciel ; la poussière de la Voie lactée en masque l'essentiel
+  assert.ok(lowLat / s.n < 0.04, `trop de galaxies dans le plan de la Voie lactée : ${(100 * lowLat / s.n).toFixed(1)} %`);
+});

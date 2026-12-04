@@ -99,6 +99,28 @@ export async function mount(root) {
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), skyMat); sky.renderOrder = -1; sky.frustumCulled = false;
 
+  // fond hors de la Voie lactée : ~16 000 galaxies réelles (SIMBAD, magnitude B < 15), chacune dans sa vraie direction vue de la
+  // Terre, plus ou moins brillante selon sa magnitude. Posées sur une grande sphère qui suit la caméra, comme le ciel de Gaia.
+  const galSky = new THREE.Group(); galSky.renderOrder = -1;
+  let galCount = 0; // nombre de galaxies du fond (affiché dans la légende)
+  fetchJson('/data/ciel-galaxies.json').then(d => {
+    if (!d?.data) return;
+    const bin = Uint8Array.from(atob(d.data), c => c.charCodeAt(0)), a = new Int16Array(bin.buffer);
+    const n = a.length / 4, pos = new Float32Array(n * 3), mag = new Float32Array(n);
+    for (let i = 0; i < n; i++) { pos[i * 3] = a[i * 4] / 32767; pos[i * 3 + 1] = a[i * 4 + 1] / 32767; pos[i * 3 + 2] = a[i * 4 + 2] / 32767; mag[i] = a[i * 4 + 3] / 100; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('mag', new THREE.BufferAttribute(mag, 1));
+    const m = new THREE.ShaderMaterial({
+      uniforms: { px: { value: renderer.getPixelRatio() } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `attribute float mag; uniform float px; varying float vA;
+        void main(){ vA = clamp(1.45 - (mag - 9.0) * 0.12, 0.38, 1.0); gl_PointSize = clamp(4.4 - (mag - 10.0) * 0.5, 1.6, 5.5) * px;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+          gl_FragColor = vec4(vec3(0.88, 0.85, 0.78) * vA * smoothstep(0.5, 0.05, d), 1.0); }`,
+    });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = -1; galSky.add(pts);
+    galCount = n; dirty = true; drawHint();
+  });
+
   // points lumineux : taille qui grandit quand on s'approche (bornée)
   const pointMat = new THREE.ShaderMaterial({
     uniforms: { uScale: { value: 300 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -160,6 +182,8 @@ export async function mount(root) {
     // le ciel de Gaia est le ciel vu de l'intérieur de la Voie lactée, depuis le Soleil : il n'apparaît qu'aux niveaux Voie lactée et
     // Système solaire. Hors de notre galaxie (Univers proche, autres galaxies) et autour d'une autre étoile, le fond reste noir.
     if (lv.k === 'milkyway' || lv.k === 'solar') scene.add(sky);
+    // hors de la Voie lactée : le fond montre les autres galaxies, chacune dans sa vraie direction
+    else if (lv.k === 'universe' || lv.k === 'galaxy') scene.add(galSky);
     skyMat.uniforms.toGal.value = SCENE_TO_GAL; camera.near = 0.001;
     if (lv.k === 'universe') {
       // galaxies seulement, Voie lactée au centre ; distances compressées pour tout faire tenir
@@ -414,7 +438,7 @@ export async function mount(root) {
   function drawHint() {
     const nav = tx('Glisser : tourner · molette ou pincer : zoomer · ▲ ▼ ou flèches : voyager.', 'Drag: rotate · wheel or pinch: zoom · ▲ ▼ or arrows: travel.');
     const H = {
-      universe: tx(`Les ${galaxies.length} galaxies de l’encyclopédie, autour de la nôtre (la Voie lactée, au centre). Échelle compressée : les directions sont exactes, mais les distances sont resserrées pour faire tenir les plus lointaines. Choisissez une galaxie puis « Voir de plus près », ou entrez dans la Voie lactée.`, `The encyclopedia’s ${galaxies.length} galaxies, around ours (the Milky Way, at the centre). Compressed scale: directions are exact, but distances are squeezed to fit the farthest. Choose a galaxy then “Take a closer look”, or enter the Milky Way.`),
+      universe: tx(`Les ${galaxies.length} galaxies de l’encyclopédie, autour de la nôtre (la Voie lactée, au centre). Échelle compressée : les directions sont exactes, mais les distances sont resserrées pour faire tenir les plus lointaines. Choisissez une galaxie puis « Voir de plus près », ou entrez dans la Voie lactée.${galCount ? ` En fond : ${galCount.toLocaleString('fr')} galaxies réelles (SIMBAD), chacune dans sa vraie direction vue de la Terre ; la bande presque vide est la partie du ciel que notre propre galaxie cache derrière ses étoiles et sa poussière (la « zone d’évitement »).` : ''}`, `The encyclopedia’s ${galaxies.length} galaxies, around ours (the Milky Way, at the centre). Compressed scale: directions are exact, but distances are squeezed to fit the farthest. Choose a galaxy then “Take a closer look”, or enter the Milky Way.${galCount ? ` Background: ${galCount.toLocaleString('en')} real galaxies (SIMBAD), each in its true direction as seen from Earth; the nearly empty band is the part of the sky that our own galaxy hides behind its stars and dust (the “zone of avoidance”).` : ''}`),
       milkyway: tx(`Vous êtes dans la Voie lactée : ces ${inside.length.toLocaleString('fr')} astres font tous partie de notre galaxie et n’en occupent qu’une petite partie, autour du Soleil. Vraies distances, couleur selon la température. Cercles : 100, 1 000 et 10 000 années-lumière.`, `You are inside the Milky Way: these ${inside.length.toLocaleString('en')} objects all belong to our galaxy and fill only a small part of it, around the Sun. True distances, coloured by temperature. Circles: 100, 1,000 and 10,000 light-years.`),
       solar: tx('Positions des planètes calculées pour aujourd’hui (éléments orbitaux du JPL). Les tailles des points ne sont pas à l’échelle.', 'Planet positions computed for today (JPL orbital elements). Dot sizes are not to scale.'),
       galaxy: tx('Gros plan : la galaxie et ses voisines à leur vraie position et à leur vraie taille (halo = grand axe mesuré ; la forme et l’orientation exactes ne sont pas représentées).', 'Close-up: the galaxy and its neighbours at their true position and size (halo = measured major axis; exact shape and orientation are not shown).'),
@@ -440,6 +464,7 @@ export async function mount(root) {
     if (!dirty) return;
     dirty = false;
     sky.position.copy(camera.position); sky.scale.setScalar(camera.far * 0.5);
+    galSky.position.copy(camera.position); galSky.scale.setScalar(camera.far * 0.4);
     renderer.render(scene, camera);
     if (t - last > 60 || !anim) { drawLabels(); last = t; }
   }

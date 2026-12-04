@@ -34,3 +34,16 @@ export function buildMapData(objects, hostPlanets, built) {
     sky: { src: '/carte-3d/ciel-gaia-edr3.jpg', credit: 'ESA/Gaia/DPAC', license: 'CC BY-SA 3.0 IGO', source: 'https://commons.wikimedia.org/wiki/File:Interactive_map_of_the_sky_from_Gaia%E2%80%99s_Early_Data_Release_3_ESA25364661.png' },
   };
 }
+
+/**
+ * Fond « ciel des galaxies » (carte 3D, hors de la Voie lactée) : direction de chaque galaxie (vecteur unitaire dans le repère
+ * de la scène) et magnitude B, compactés en entiers 16 bits encodés en base64 (4 nombres par galaxie : x, y, z × 32767, B × 100).
+ */
+export function buildGalaxySky(file) {
+  const g = file.galaxies, a = new Int16Array(g.length * 4);
+  g.forEach(([ra, dec, b], i) => {
+    const [x, y, z] = eqToGal(ra, dec); // repère galactique → scène : (x, z, −y)
+    a.set([Math.round(x * 32767), Math.round(z * 32767), Math.round(-y * 32767), Math.round(b * 100)], i * 4);
+  });
+  return { n: g.length, encoding: 'int16 base64 : x, y, z (×32767, repère de la scène), magnitude B (×100)', data: Buffer.from(a.buffer).toString('base64'), source: file.source };
+}
