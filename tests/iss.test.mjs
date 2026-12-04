@@ -16,11 +16,14 @@ test('position de l’ISS plausible (inclinaison 51,6°, altitude ~ 350-450 km, 
   assert.ok(d.track.length > 90);
 });
 
-test('jour/nuit : ~ 1/3 de chaque orbite dans l’ombre', opt, async () => {
+// Fraction de l'orbite au soleil : environ 60 % en temps normal, mais jusqu'à 100 % quand le plan de l'orbite est presque
+// parallèle à la limite jour-nuit (angle « bêta » élevé, quelques jours plusieurs fois par an). On vérifie donc seulement
+// que la station est majoritairement au soleil, et jamais plus de 40 % du temps dans l'ombre.
+test('jour/nuit : la station est surtout au soleil, au plus ~40 % de chaque orbite dans l’ombre', opt, async () => {
   const t0 = states[0].t + 3600e3; let day = 0, n = 0;
   for (let m = 0; m < 540; m += 1) { if (sunlitAt(states, t0 + m * 60000)) day++; n++; } // 6 orbites
   const f = day / n;
-  assert.ok(f > 0.55 && f < 0.75, `fraction éclairée ${f.toFixed(2)}`);
+  assert.ok(f > 0.55 && f <= 1, `fraction éclairée ${f.toFixed(2)}`);
 });
 
 test('continuité : deux minutes plus tard, l’ISS a parcouru ~ 900 km', opt, async () => {

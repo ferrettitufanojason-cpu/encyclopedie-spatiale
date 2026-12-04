@@ -9,7 +9,7 @@ import { CURATED, NGC_FAMOUS, MESSIER_NAMES, FR_NAMES } from './simbad-curated.m
 
 const today = new Date().toISOString().slice(0, 10);
 const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
-const BASE = `select b.oid, b.main_id, b.otype, b.ra, b.dec, b.sp_type, b.plx_value, b.plx_err, b.galdim_majaxis, b.galdim_minaxis,
+const BASE = `select b.oid, b.main_id, b.otype, b.ra, b.dec, b.sp_type, b.plx_value, b.plx_err, b.plx_bibcode, b.galdim_majaxis, b.galdim_minaxis,
   b.morph_type, b.rvz_redshift, b.update_date, f.flux as vmag`;
 const FROM = `from basic b left join flux f on f.oidref = b.oid and f.filter = 'V'`;
 
@@ -141,6 +141,16 @@ const GREEK = { alf: 'α', bet: 'β', gam: 'γ', del: 'δ', eps: 'ε', zet: 'ζ'
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const greek = s => s.replace(/^([a-z.]{3})(\d{2})? /, (m, g, n) => GREEK[g] ? GREEK[g] + (n && n !== '00' ? [...String(Number(n))].map(d => SUP[d]).join('') : '') + ' ' : m);
 const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+// Nom lisible du catalogue d'une parallaxe, d'après le code de publication (bibcode) cité par SIMBAD.
+// Gaia : catalogue VizieR (yCat) ou article de présentation (A&A) de chaque version ; sinon on garde le bibcode tel quel.
+const PLX_CATALOGUES = [
+  [/^20\d\dyCat\.1355|^2023A&A\.\.\.674A\.\.\.1G/, 'Gaia DR3 (ESA)'],
+  [/^20\d\dyCat\.1350|^2021A&A\.\.\.649A\.\.\.1G/, 'Gaia EDR3 (ESA ; mêmes parallaxes que Gaia DR3)'], // Gaia DR3 a repris l'astrométrie d'EDR3 sans la changer
+  [/^20\d\dyCat\.1345|^2018A&A\.\.\.616A\.\.\.1G/, 'Gaia DR2 (ESA)'],
+  [/^2007A&A\.\.\.474\.\.653V|^2007ASSL\.\.350\.\.\.\.\.V/, 'Hipparcos, nouvelle réduction (van Leeuwen 2007)'],
+  [/^1997A&A\.\.\.323L\.\.49P|^1997ESASP1200/, 'Hipparcos (ESA 1997)'],
+];
+const plxCatalogue = bib => PLX_CATALOGUES.find(([re]) => re.test(bib))?.[1] ?? bib;
 // Un nom de l'UAI ne va qu'à UN objet : si plusieurs entrées SIMBAD partagent le même numéro HIP/HD (étoile double, source X…),
 // le nom va à la plus brillante ; les autres gardent leur désignation (pas de doublons de noms dans l'encyclopédie).
 const iauOwner = new Map(), iauBest = new Map();
@@ -170,7 +180,9 @@ for (const [oid, o] of objs) {
   const plx = num(r.plx_value);
   if (plx && plx > 0 && (cat === 'star')) {
     const e = num(r.plx_err), d = 1000 / plx, ok = e && plx - e > 0 && e / plx < 0.5; // incertitude fournie seulement si la parallaxe est fiable
-    P('dist', +d.toPrecision(5), 'pc', 'sys', { calc: true, calcNote: 'plx', ...(ok ? { ep: +(1000 / (plx - e) - d).toPrecision(2), em: -+(d - 1000 / (plx + e)).toPrecision(2) } : {}) });
+    // catalogue d'où vient la parallaxe (publication citée par SIMBAD) : affiché sur la fiche, avec le lien vers la publication
+    const pr = r.plx_bibcode ? { ...ref(r.plx_bibcode), t: plxCatalogue(r.plx_bibcode) } : null;
+    P('dist', +d.toPrecision(5), 'pc', 'sys', { calc: true, calcNote: 'plx', ...(pr ? { ref: pr } : {}), ...(ok ? { ep: +(1000 / (plx - e) - d).toPrecision(2), em: -+(d - 1000 / (plx + e)).toPrecision(2) } : {}) });
   }
   const dd = dist.get(oid);
   if (cat === 'region' && dd?.length) { const m = median(dd.map(x => ({ v: x.pc, bib: x.bib }))); P('dist', m.v, 'pc', 'sys', { ref: ref(m.bib), note: { fr: `médiane de ${dd.length} mesure(s)`, en: `median of ${dd.length} measurement(s)` } }); }

@@ -118,3 +118,18 @@ test('étoiles célèbres : nom propre affiché et trouvable', opt, () => {
   const seen = new Map(); for (const c of index.filter(c => c.k === 'star')) seen.set(c.n, (seen.get(c.n) ?? 0) + 1);
   assert.deepEqual([...seen].filter(([, n]) => n > 1).map(([k]) => k), []);
 });
+
+// Chaque distance calculée à partir d'une parallaxe indique sa source (Gaia, Hipparcos ou la publication citée par SIMBAD).
+test('distances des étoiles : source de la parallaxe indiquée, Gaia pour la majorité', opt, () => {
+  let withPlx = 0, gaia = 0;
+  for (const c of index.filter(c => c.k === 'star' && c.d)) {
+    const o = detail(c.i), p = o.props?.dist;
+    if (p?.calcNote !== 'plx') continue;
+    withPlx++;
+    assert.ok(p.ref?.t && /^https:\/\/ui\.adsabs\.harvard\.edu\/abs\//.test(p.ref.url ?? ''), `${c.i} : source de la parallaxe absente`);
+    if (/^Gaia/.test(p.ref.t)) gaia++;
+  }
+  // (les autres étoiles affichent une distance publiée, le plus souvent par le NASA Exoplanet Archive)
+  assert.ok(withPlx > 300 && gaia / withPlx > 0.5, `Gaia : ${gaia} sur ${withPlx}`);
+  assert.match(detail('lodestar').props.dist.ref.t, /Hipparcos/, 'Polaris, trop brillante pour Gaia : parallaxe Hipparcos');
+});
