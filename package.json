@@ -21,7 +21,8 @@
     "import:events": "node scripts/import-events.mjs"
   },
   "dependencies": {
-    "astro": "^5.0.0"
+    "astro": "^5.0.0",
+    "three": "0.187.0"
   },
   "engines": {
     "node": ">=22"

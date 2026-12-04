@@ -16,6 +16,12 @@ export const CURATED = [
   { q: ['X LMC X-1'], name: 'LMC X-1', cat: 'star', sub: 'black-hole' },
   { q: ['GX 339-4', 'V* V821 Ara'], name: 'GX 339-4', cat: 'star', sub: 'black-hole' },
   { q: ['TON 618'], name: 'TON 618', cat: 'star', sub: 'black-hole', tags: ['supermassive', 'quasar'] },
+  // Trous noirs « dormants » découverts par la mission Gaia (ESA) grâce au mouvement de leur étoile compagne.
+  // SIMBAD les connaît sous leur numéro Gaia DR3 (type « étoile double ») ; « Gaia BH1/2/3 » est leur désignation de découverte
+  // (El-Badry et al. 2023 ; Gaia Collaboration, Panuzzo et al. 2024). Valeurs (position, parallaxe…) : SIMBAD, comme partout.
+  { q: ['Gaia DR3 4373465352415301632'], name: 'Gaia BH1', cat: 'star', sub: 'black-hole', tags: ['stellar-mass', 'gaia-discovery'] },
+  { q: ['Gaia DR3 5870569352746779008'], name: 'Gaia BH2', cat: 'star', sub: 'black-hole', tags: ['stellar-mass', 'gaia-discovery'] },
+  { q: ['Gaia DR3 4318465066420528000'], name: 'Gaia BH3', cat: 'star', sub: 'black-hole', tags: ['stellar-mass', 'gaia-discovery'] },
   { q: ['3C 273', 'QSO B1226+023'], name: '3C 273', cat: 'region', sub: 'galaxy', tags: ['quasar'] },
   // --- pulsars ---
   { q: ['PSR B0531+21', 'PSR J0534+2200'], name: 'Crab Pulsar', fr: 'Pulsar du Crabe', cat: 'star', sub: 'pulsar' },

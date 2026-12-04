@@ -1,0 +1,18 @@
+---
+import Doc from '../layouts/Doc.astro';
+---
+<Doc titleFr="Carte 3D" titleEn="3D map" description="Carte 3D interactive de l'Encyclopédie spatiale : le Système solaire du jour, des milliers d'étoiles de la Voie lactée à leur vraie place, les trous noirs découverts par Gaia et les galaxies voisines." path="/carte-3d/">
+  <Fragment slot="fr">
+    <p class="lead">Voyagez dans tout ce que contient l’encyclopédie : les planètes à leur position du jour, des milliers d’étoiles à leur vraie distance (colorées selon leur température), les trous noirs découverts par la mission Gaia, les amas, les nébuleuses et les galaxies voisines. Touchez un astre pour voir sa fiche.</p>
+  </Fragment>
+  <Fragment slot="en">
+    <p class="lead">Travel through everything the encyclopedia contains: the planets at today’s position, thousands of stars at their true distance (coloured by temperature), the black holes discovered by the Gaia mission, clusters, nebulae and nearby galaxies. Tap an object to see its page.</p>
+  </Fragment>
+  <div class="m3" id="map3d"><p class="na">Chargement de la carte… / Loading the map…</p></div>
+  <noscript><p class="na">La carte 3D a besoin de JavaScript. / The 3D map needs JavaScript.</p></noscript>
+  <p class="credit m3-credits">Positions : données des fiches (SIMBAD, NASA Exoplanet Archive, Système solaire OpenData ; éléments orbitaux du JPL pour les planètes), voir la <a href="/methodologie/#carte-3d">méthodologie</a>. Seuls les objets dont la distance est connue sont placés : la carte montre ce que contient l’encyclopédie, pas toute la Voie lactée. Fond : carte du ciel de Gaia EDR3 (1,8 milliard d’étoiles, ciel vu depuis le Système solaire), © <a href="https://commons.wikimedia.org/wiki/File:Interactive_map_of_the_sky_from_Gaia%E2%80%99s_Early_Data_Release_3_ESA25364661.png" rel="noopener">ESA/Gaia/DPAC</a>, licence CC BY-SA 3.0 IGO. Affichage 3D : three.js (licence MIT). · Positions: the pages’ data; only objects with a known distance are placed. Background: Gaia EDR3 sky map © ESA/Gaia/DPAC, CC BY-SA 3.0 IGO.</p>
+</Doc>
+<script>
+  import { mount } from '../scripts/map3d.js';
+  mount(document.getElementById('map3d')!);
+</script>

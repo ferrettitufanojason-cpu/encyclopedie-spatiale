@@ -12772,6 +12772,9 @@ hd-1326b-2,HD 1326B,,star,spectral-M,HD 1326B,,,11.62,3302,,,4.607604753587916,4
 coma-cluster,Coma Cluster,Amas de la Chevelure de Bérénice,region,galaxy-cluster,ACO 1656,,,,,,,194.93501999999998,27.91246,simbad,2026-10-14,https://encyclopedie-spatiale.example/objet/coma-cluster
 procyon-b,Procyon B,Procyon B,star,white-dwarf,alf CMi B,,,,7740,,,114.8245,5.2241111,simbad,2026-06-15,https://encyclopedie-spatiale.example/objet/procyon-b
 cartwheel-galaxy,Cartwheel Galaxy,Galaxie de la Roue de chariot,region,galaxy,MCG-06-02-022a,,,407700000,,,,9.421305496830001,-33.71625419493,simbad,2026-09-25,https://encyclopedie-spatiale.example/objet/cartwheel-galaxy
+gaia-bh3,Gaia BH3,,star,black-hole,LS II +14 13,,,1984,5445,,,294.82796478104,14.931669719919999,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/gaia-bh3
+gaia-bh1,Gaia BH1,,star,black-hole,GALEX J172841.0-003451,,,1576,5850,,,262.1712358858566,-0.5809787160997222,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/gaia-bh1
+gaia-bh2,Gaia BH2,,star,black-hole,UCAC4 154-126202,,,4853,,,,207.56978233407668,-59.23898075028999,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/gaia-bh2
 gd-358,GD 358,,star,white-dwarf,GD 358,,,140.3,25250,,,251.82663549326003,32.47579522344,simbad,2026-09-16,https://encyclopedie-spatiale.example/objet/gd-358
 gro-j1655-40,GRO J1655-40,,star,black-hole,V1033 Sco,,,11240,,,,253.5005933179246,-39.84576713926111,simbad,2026-09-22,https://encyclopedie-spatiale.example/objet/gro-j1655-40
 ic-1396,IC 1396,,region,open-cluster,IC 1396,,,2952,,,,324.745,57.51388888888888,simbad,2026-09-17,https://encyclopedie-spatiale.example/objet/ic-1396
@@ -12780,9 +12783,6 @@ ic-434,IC 434,,region,nebula,IC 434,,,,,,,85.25,-2.5,simbad,2026-07-24,https://e
 crab-nebula,Crab Nebula,Nébuleuse du Crabe,region,nebula,M 1,,,6523,,,,83.6324,22.0174,simbad,2026-10-05,https://encyclopedie-spatiale.example/objet/crab-nebula
 m-10,M 10,,region,globular-cluster,M 10,,,13050,,,,254.28770833333337,-4.100305555555555,simbad,2026-09-25,https://encyclopedie-spatiale.example/objet/m-10
 wild-duck-cluster,Wild Duck Cluster,Amas du Canard sauvage,region,open-cluster,NGC 6705,,,6817,,,,282.7658333333334,-6.271944444444443,simbad,2026-09-15,https://encyclopedie-spatiale.example/objet/wild-duck-cluster
-m-12,M 12,,region,globular-cluster,M 12,,,16310,,,,251.80908333333338,-1.9485277777777774,simbad,2026-09-16,https://encyclopedie-spatiale.example/objet/m-12
-hercules-globular-cluster,Hercules Globular Cluster,Amas globulaire d'Hercule,region,globular-cluster,M 13,,,26090,,,,250.42347499999994,36.46131944444445,simbad,2026-09-24,https://encyclopedie-spatiale.example/objet/hercules-globular-cluster
-m-14,M 14,,region,globular-cluster,M 14,,,,,,,264.40062500000005,-3.245916666666667,simbad,2026-09-08,https://encyclopedie-spatiale.example/objet/m-14
 m-2,M 2,,region,globular-cluster,M 2,,,39140,,,,323.36258333333336,-0.8232499999999998,simbad,2026-09-21,https://encyclopedie-spatiale.example/objet/m-2
 m-3,M 3,,region,globular-cluster,M 3,,,32620,,,,205.5484166666666,28.37727777777778,simbad,2026-10-07,https://encyclopedie-spatiale.example/objet/m-3
 m-4,M 4,,region,globular-cluster,M 4,,,6523,,,,245.89675000000003,-26.525750000000002,simbad,2026-10-05,https://encyclopedie-spatiale.example/objet/m-4
@@ -12868,6 +12868,9 @@ m-107,M 107,,region,globular-cluster,M 107,,,19570,,,,248.13275,-13.053777777777
 m-108,M 108,,region,galaxy,M 108,,,32620000,,,,167.87902916666664,55.67412222222222,simbad,2026-10-12,https://encyclopedie-spatiale.example/objet/m-108
 m-109,M 109,,region,galaxy,M 109,,,77300000,,,,179.39984644985,53.37472391176001,simbad,2026-09-01,https://encyclopedie-spatiale.example/objet/m-109
 m-110,M 110,,region,galaxy,M 110,,,2642000,,,,10.09190514583,41.68541867226,simbad,2026-10-05,https://encyclopedie-spatiale.example/objet/m-110
+m-12,M 12,,region,globular-cluster,M 12,,,16310,,,,251.80908333333338,-1.9485277777777774,simbad,2026-09-16,https://encyclopedie-spatiale.example/objet/m-12
+hercules-globular-cluster,Hercules Globular Cluster,Amas globulaire d'Hercule,region,globular-cluster,M 13,,,26090,,,,250.42347499999994,36.46131944444445,simbad,2026-09-24,https://encyclopedie-spatiale.example/objet/hercules-globular-cluster
+m-14,M 14,,region,globular-cluster,M 14,,,,,,,264.40062500000005,-3.245916666666667,simbad,2026-09-08,https://encyclopedie-spatiale.example/objet/m-14
 m-15,M 15,,region,globular-cluster,M 15,,,33790,,,,322.49304166666667,12.166999999999998,simbad,2026-10-05,https://encyclopedie-spatiale.example/objet/m-15
 eagle-nebula,Eagle Nebula,Nébuleuse de l'Aigle,region,open-cluster,M 16,,,5594,,,,274.688,-13.792,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/eagle-nebula
 omega-nebula,Omega Nebula,Nébuleuse Oméga,region,open-cluster,NGC 6618,,,5916,,,,275.1958333333333,-16.171666666666663,simbad,2026-10-13,https://encyclopedie-spatiale.example/objet/omega-nebula
