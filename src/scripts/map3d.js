@@ -75,7 +75,7 @@ export async function mount(root) {
 
   // ---------- three.js ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x02040a);
   renderer.domElement.setAttribute('role', 'img'); renderer.domElement.tabIndex = 0;
   canvasBox.append(renderer.domElement);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.001, 1e8);
@@ -156,7 +156,10 @@ export async function mount(root) {
 
   async function setLevel(lv, { select: selId = null, travel = true } = {}) {
     const token = ++levelToken;
-    level = lv; scene = new THREE.Scene(); scene.add(sky); labelsCache = null; selected = null; anim = null;
+    level = lv; scene = new THREE.Scene(); labelsCache = null; selected = null; anim = null;
+    // le ciel de Gaia est le ciel vu de l'intérieur de la Voie lactée, depuis le Soleil : il n'apparaît qu'aux niveaux Voie lactée et
+    // Système solaire. Hors de notre galaxie (Univers proche, autres galaxies) et autour d'une autre étoile, le fond reste noir.
+    if (lv.k === 'milkyway' || lv.k === 'solar') scene.add(sky);
     skyMat.uniforms.toGal.value = SCENE_TO_GAL; camera.near = 0.001;
     if (lv.k === 'universe') {
       // galaxies seulement, Voie lactée au centre ; distances compressées pour tout faire tenir
