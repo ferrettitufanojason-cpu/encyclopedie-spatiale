@@ -4,7 +4,7 @@
 import { writeJson, slug } from './lib/common.mjs';
 
 const API = 'https://ssd-api.jpl.nasa.gov/sbdb_query.api';
-const FIELDS = 'full_name,pdes,name,prefix,kind,neo,pha,H,M1,diameter,albedo,rot_per,a,e,i,om,w,per,q,ad,class,spec_B,spec_T,first_obs,epoch,moid,condition_code';
+const FIELDS = 'full_name,pdes,name,prefix,kind,neo,pha,H,M1,diameter,albedo,rot_per,a,e,i,om,w,per,q,ad,class,spec_B,spec_T,first_obs,epoch,ma,tp,moid,condition_code';
 const today = new Date().toISOString().slice(0, 10);
 const SKIP = new Set(['134340', '136199', '136108', '136472']); // Pluton, Éris, Hauméa, Makémaké : déjà importés (planètes naines)
 
@@ -41,9 +41,13 @@ console.log(`  + TNO : ${rows.size}`);
 
 const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 const SRC = { id: 'sbdb', name: 'JPL Small-Body Database', url: 'https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html', license: 'Données publiques NASA/JPL' };
-const objects = [];
+// éléments d'orbite complets (pour la carte 3D : position du jour calculée par les lois de Kepler)
+// [a (UA), e, i (°), Ω (°), ω (°), M anomalie moyenne (°) à l'époque, époque (JD), passage au périhélie (JD)] ; null si absent
+const orbitOf = r => { const o = [r.a, r.e, r.i, r.om, r.w, r.ma, r.epoch, r.tp].map(num); return o[1] != null && o[2] != null && o[3] != null && o[4] != null && (o[5] != null || o[7] != null) ? o : null; };
+const objects = [], dwarfOrbits = {};
+const DWARF_ID = { 136199: 'eris', 136108: 'haumea', 136472: 'makemake' };
 for (const { r, why } of rows.values()) {
-  if (SKIP.has(r.pdes?.trim())) continue;
+  if (SKIP.has(r.pdes?.trim())) { const id = DWARF_ID[r.pdes.trim()]; if (id && orbitOf(r)) dwarfOrbits[id] = orbitOf(r); continue; }
   const isComet = r.kind?.startsWith('c');
   const cls = r.class;
   const full = r.full_name.trim();
@@ -76,9 +80,9 @@ for (const { r, why } of rows.values()) {
   const tags = [cat, sub, cls, why.has('pha') || r.pha === 'Y' ? 'hazardous' : null, r.neo === 'Y' ? 'near-earth' : null, why.has('visited') ? 'visited' : null].filter(Boolean);
   objects.push({
     id: slug(isComet ? full : (nm || display)) || `sbdb-${slug(r.pdes)}`, cat, sub, name: display, code: full, aliases: [r.pdes.trim(), numPart && `(${numPart})`].filter(Boolean),
-    tags: [...new Set(tags)], props, src: 'sbdb', updated: today, sbdbId: r.pdes.trim(), kind: r.kind, orbitEpoch: r.epoch ? `JD ${r.epoch}` : null,
+    tags: [...new Set(tags)], props, src: 'sbdb', updated: today, sbdbId: r.pdes.trim(), kind: r.kind, orbitEpoch: r.epoch ? `JD ${r.epoch}` : null, orbit: orbitOf(r),
   });
 }
-await writeJson('small-bodies.json', { source: { ...SRC, fetched: today, query: 'sbdb_query.api' }, objects });
+await writeJson('small-bodies.json', { source: { ...SRC, fetched: today, query: 'sbdb_query.api' }, objects, dwarfOrbits });
 const c = {}; for (const o of objects) c[`${o.cat}/${o.sub}`] = (c[`${o.cat}/${o.sub}`] ?? 0) + 1;
 console.log(c);

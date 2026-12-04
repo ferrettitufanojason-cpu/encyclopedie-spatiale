@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { helio, orbitPoints, PLANET_IDS } from '../../lib/planets.mjs';
-import { teffToRGB, compress, PC_LY } from '../../lib/map3d.mjs';
+import { teffToRGB, compress, PC_LY, keplerPos, keplerOrbit, probeAt, jdOf } from '../../lib/map3d.mjs';
 import { srcOf } from '../../lib/sources.mjs';
 import { T } from './i18n.js';
 
@@ -30,7 +30,8 @@ const fetchJson = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(()
 const KIND_LABEL = {
   s: ['Étoile', 'Star'], w: ['Naine blanche', 'White dwarf'], n: ['Étoile à neutrons', 'Neutron star'], b: ['Trou noir', 'Black hole'], d: ['Naine brune', 'Brown dwarf'],
   g: ['Galaxie', 'Galaxy'], c: ['Amas d’étoiles', 'Star cluster'], e: ['Nébuleuse', 'Nebula'], r: ['Région du ciel', 'Sky region'], p: ['Planète', 'Planet'],
-  x: ['Exoplanète', 'Exoplanet'], dp: ['Planète naine', 'Dwarf planet'], sun: ['Étoile', 'Star'], mw: ['Galaxie', 'Galaxy'],
+  x: ['Exoplanète', 'Exoplanet'], dp: ['Planète naine', 'Dwarf planet'], a: ['Astéroïde', 'Asteroid'], ne: ['Géocroiseur (astéroïde proche de la Terre)', 'Near-Earth asteroid'],
+  k: ['Objet de la ceinture de Kuiper', 'Kuiper belt object'], co: ['Comète', 'Comet'], is: ['Objet interstellaire', 'Interstellar object'], sc: ['Sonde spatiale', 'Space probe'], m: ['Lune', 'Moon'], sun: ['Étoile', 'Star'], mw: ['Galaxie', 'Galaxy'],
 };
 const kindLabel = k => KIND_LABEL[k][lang() === 'en' ? 1 : 0];
 const TOUR_MW = ['proxima-cen', 'sirius-a', 'betelgeuse', 'lodestar', 'pleiades', 'orion-nebula', 'gaia-bh1', 'gaia-bh3', 'cygnus-x-1', 'crab-nebula'];
@@ -148,6 +149,8 @@ export async function mount(root) {
     if (p.k === 'r') return [0.7, 0.75, 0.85];
     if (p.k === 'sun') return [1, 0.85, 0.45];
     if (p.k === 'x') return [0.55, 0.75, 1];
+    const SOL = { dp: [0.85, 0.75, 0.62], a: [0.62, 0.57, 0.5], ne: [1, 0.62, 0.42], k: [0.5, 0.68, 0.95], co: [0.45, 0.95, 0.95], is: [1, 0.4, 0.9], sc: [0.45, 1, 0.55], m: [0.82, 0.82, 0.8] };
+    if (SOL[p.k]) return SOL[p.k];
     if (p.teff) return teffToRGB(p.teff);
     return p.k === 'w' ? [0.85, 0.9, 1] : p.k === 'n' ? [0.6, 0.9, 1] : p.k === 'd' ? [0.8, 0.45, 0.3] : [0.85, 0.85, 0.85];
   };
@@ -168,23 +171,26 @@ export async function mount(root) {
   // Une étoile qui a des exoplanètes forme sa propre catégorie : on peut masquer les autres étoiles et garder celles-ci.
   const CATS = [['host', 'Étoiles avec exoplanètes', 'Stars with exoplanets'], ['s', 'Autres étoiles', 'Other stars'], ['w', 'Naines blanches', 'White dwarfs'],
     ['n', 'Étoiles à neutrons', 'Neutron stars'], ['d', 'Naines brunes', 'Brown dwarfs'], ['b', 'Trous noirs', 'Black holes'], ['c', 'Amas d’étoiles', 'Star clusters'],
-    ['e', 'Nébuleuses', 'Nebulae'], ['r', 'Régions du ciel', 'Sky regions']];
-  const catOf = it => (it.bg || ['sun', 'mw', 'p', 'dp', 'x', 'g'].includes(it.k) ? null : it.np && it.k !== 'b' ? 'host' : it.k);
+    ['e', 'Nébuleuses', 'Nebulae'], ['r', 'Régions du ciel', 'Sky regions'],
+    ['dp', 'Planètes naines', 'Dwarf planets'], ['a', 'Astéroïdes', 'Asteroids'], ['ne', 'Géocroiseurs', 'Near-Earth asteroids'], ['k', 'Ceinture de Kuiper', 'Kuiper belt'],
+    ['co', 'Comètes', 'Comets'], ['is', 'Objets interstellaires', 'Interstellar objects'], ['sc', 'Sondes spatiales', 'Space probes']];
+  const catOf = it => (it.bg || ['sun', 'mw', 'p', 'x', 'g', 'm'].includes(it.k) ? null : it.np && it.k !== 'b' ? 'host' : it.k);
   const FKEY = 'carte3d-masques';
   const hidden = new Set((() => { try { return JSON.parse(localStorage.getItem(FKEY)) ?? []; } catch { return []; } })());
   const visible = it => { const c = catOf(it); return !c || !hidden.has(c); };
-  let gcArrow = null;
+  let gcArrow = null, orbitLines = [], selOrbit = null;
   function applyFilter() {
     try { localStorage.setItem(FKEY, JSON.stringify([...hidden])); } catch { /* navigation privée */ }
     const geos = new Set();
     for (const it of items) if (it._g) { it._g.attributes.size.array[it._i] = visible(it) ? sizeOf(it) : 0; geos.add(it._g); }
     for (const g of geos) g.attributes.size.needsUpdate = true;
     if (gcArrow) gcArrow.visible = !hidden.has('b');
+    for (const [l, k] of orbitLines) l.visible = !hidden.has(k);
     if (selected && !visible(selected)) select(null, false);
     labelsCache = null; dirty = true; drawFilters();
   }
   function drawFilters() {
-    if (level.k !== 'milkyway') { filters.hidden = true; return; }
+    if (level.k !== 'milkyway' && level.k !== 'solar') { filters.hidden = true; return; }
     filters.hidden = false;
     const count = {}; for (const it of items) { const c = catOf(it); if (c) count[c] = (count[c] ?? 0) + 1; }
     const shown = CATS.filter(([k]) => count[k]);
@@ -208,21 +214,37 @@ export async function mount(root) {
     new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
   const band = (r1, r2, color, opacity) => { const m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 128), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; };
 
+  // ---------- Système solaire : petits corps, planètes naines, lunes, sondes (public/data/systeme-solaire-3d.json) ----------
+  const solarP = fetchJson('/data/systeme-solaire-3d.json').then(d => {
+    if (!d) return null;
+    d.moonsOf = {}; for (const [id, n, nf, parent, sma, r] of d.moons) (d.moonsOf[parent] ??= []).push({ id, n, nf: nf || null, k: 'm', sma, r, parent });
+    solarEntries = [...d.bodies.map(b => ({ id: b[0], n: b[1], nf: b[2] || null, k: b[3] })), ...d.probes.map(p => ({ id: p.id, n: p.name, nf: p.name_fr, k: 'sc' })),
+      ...d.moons.map(m => ({ id: m[0], n: m[1], nf: m[2] || null, k: 'm', parent: m[3] }))];
+    solarById = new Map(solarEntries.map(e => [e.id, e]));
+    return d;
+  });
+  let solarEntries = [], solarById = new Map();
+  const toSceneAU = h => new THREE.Vector3(h.x, h.z, -h.y); // écliptique → scène (même échange d'axes que les planètes)
+  const orbitLine = (pts, color, opacity) => new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(toSceneAU)), new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+  const PIONEER = { 'mission-pioneer-10': ['2003', '2003'], 'mission-pioneer-11': ['1995', '1995'] };
+
   // ---------- niveaux ----------
   const levelName = lv => lv.k === 'universe' ? tx('Univers proche', 'Nearby universe') : lv.k === 'milkyway' ? tx('Voie lactée', 'Milky Way') : lv.k === 'solar' ? tx('Système solaire', 'Solar System')
+    : lv.k === 'moons' ? tx(`Lunes de ${name(planetLike(lv.id))}`, `Moons of ${name(planetLike(lv.id))}`)
     : lv.k === 'galaxy' ? name(byId.get(lv.id)) : tx(`Système de ${name(byId.get(lv.id))}`, `${name(byId.get(lv.id))} system`);
-  const parentOf = lv => (lv.k === 'universe' ? null : lv.k === 'milkyway' || lv.k === 'galaxy' ? { k: 'universe' } : { k: 'milkyway' });
+  const parentOf = lv => (lv.k === 'universe' ? null : lv.k === 'milkyway' || lv.k === 'galaxy' ? { k: 'universe' } : lv.k === 'moons' ? { k: 'solar' } : { k: 'milkyway' });
+  const planetLike = id => (PLANET_IDS.includes(id) ? { n: id[0].toUpperCase() + id.slice(1), nf: PLANET_FR[id] } : solarById.get(id) ?? { n: id, nf: null });
   const trail = lv => { const t = []; for (let x = lv; x; x = parentOf(x)) t.unshift(x); return t; };
 
   async function setLevel(lv, { select: selId = null, travel = true } = {}) {
-    const token = ++levelToken; gcArrow = null;
+    const token = ++levelToken; gcArrow = null; orbitLines = []; selOrbit = null;
     level = lv; scene = new THREE.Scene(); labelsCache = null; selected = null; anim = null;
     // le ciel de Gaia est le ciel vu de l'intérieur de la Voie lactée, depuis le Soleil : il n'apparaît qu'aux niveaux Voie lactée et
     // Système solaire. Hors de notre galaxie (Univers proche, autres galaxies) et autour d'une autre étoile, le fond reste noir.
-    if (lv.k === 'milkyway' || lv.k === 'solar') scene.add(sky);
+    if (lv.k === 'milkyway' || lv.k === 'solar' || lv.k === 'moons') scene.add(sky);
     // hors de la Voie lactée : le fond montre les autres galaxies, chacune dans sa vraie direction
     else if (lv.k === 'universe' || lv.k === 'galaxy') scene.add(galSky);
-    skyMat.uniforms.toGal.value = SCENE_TO_GAL; camera.near = 0.001;
+    skyMat.uniforms.toGal.value = lv.k === 'moons' ? SOLAR_TO_GAL : SCENE_TO_GAL; camera.near = 0.001;
     if (lv.k === 'universe') {
       // galaxies seulement, Voie lactée au centre ; distances compressées pour tout faire tenir
       pointMat.uniforms.uScale.value = 900;
@@ -249,8 +271,23 @@ export async function mount(root) {
     } else if (lv.k === 'solar') {
       skyMat.uniforms.toGal.value = SOLAR_TO_GAL; pointMat.uniforms.uScale.value = 40;
       const now = new Date();
-      for (const id of PLANET_IDS) scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbitPoints(id, now, 240).map(h => new THREE.Vector3(h.x, h.z, -h.y))), new THREE.LineBasicMaterial({ color: 0x3b5687, transparent: true, opacity: 0.8 })));
+      for (const id of PLANET_IDS) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbitPoints(id, now, 240).map(h => new THREE.Vector3(h.x, h.z, -h.y))), new THREE.LineBasicMaterial({ color: 0x3b5687, transparent: true, opacity: 0.8 })); l.userData.id = id; scene.add(l); }
       items = [{ ...SUN(), size: 18 }, ...PLANET_IDS.map(id => { const h = helio(id, now); return { id, n: id[0].toUpperCase() + id.slice(1), nf: PLANET_FR[id], k: id === 'pluto' ? 'dp' : 'p', h, au: Math.hypot(h.x, h.y, h.z), color: new THREE.Color(PLANET_COLOR[id]).toArray(), size: 9 }; })];
+      const sd = await solarP; if (token !== levelToken) return;
+      if (sd) {
+        const jd = jdOf(+now);
+        for (const it of items) if (it.k !== 'sun') it.nMoons = sd.moonsOf[it.id]?.length ?? 0;
+        // petits corps et planètes naines : position du jour calculée à partir de leur orbite (JPL Small-Body Database)
+        for (const [id, n, nf, k, ...orbit] of sd.bodies) {
+          const h = keplerPos(orbit, jd); if (!h) continue;
+          items.push({ id, n, nf: nf || null, k, h, au: Math.hypot(h.x, h.y, h.z), orb: orbit, nMoons: sd.moonsOf[id]?.length ?? 0, size: k === 'dp' ? 8 : k === 'is' ? 6 : k === 'co' ? 3.4 : 2.6 });
+          if (k === 'dp') { const l = orbitLine(keplerOrbit(orbit, 360), 0x6b5a45, 0.7); scene.add(l); orbitLines.push([l, 'dp']); }
+        }
+        // sondes : positions JPL Horizons du jour (interpolées entre deux jours)
+        for (const p of sd.probes) { const h = probeAt(p, jd); if (h) items.push({ id: p.id, n: p.name, nf: p.name_fr, k: 'sc', h, au: Math.hypot(h.x, h.y, h.z), page: p.page, size: 7 }); }
+        // l'orbite de Pluton est dessinée avec les planètes : elle suit le filtre « planètes naines »
+        const plutoLine = scene.children.find(c => c.userData.id === 'pluto'); if (plutoLine) orbitLines.push([plutoLine, 'dp']);
+      }
       addPoints(items, p => (p.h ? new THREE.Vector3(p.h.x, p.h.z, -p.h.y) : new THREE.Vector3()));
       camera.position.set(0, 28, 48); controls.target.set(0, 0, 0);
     } else if (lv.k === 'galaxy') {
@@ -267,6 +304,26 @@ export async function mount(root) {
       const nearest = Math.min(...items.filter(p => p.id !== g.id).map(p => p.v.length()), Infinity);
       const d = Math.max(Math.max(g.size_ly || 20000, 5000) * 2.4, Number.isFinite(nearest) ? nearest * 1.6 : 0);
       camera.position.set(d * 0.4, d * 0.35, d); controls.target.set(0, 0, 0); camera.near = 1;
+    } else if (lv.k === 'moons') {
+      // une planète (ou planète naine) et ses lunes : orbites à leur vraie taille (demi-grand axe), en milliers de km.
+      // Les positions des lunes sur leur orbite ne sont pas calculées, et les orbites sont dessinées à plat.
+      const sd = await solarP; if (token !== levelToken) return;
+      const moons = sd?.moonsOf[lv.id] ?? [], R = (sd?.radius[lv.id] ?? 0) / 1000, U = 1000;
+      const big = moons.filter(m => m.r >= 200).map(m => m.sma / U), frame = Math.max(R * 4, ...(big.length ? big : moons.map(m => m.sma / U)), 1);
+      pointMat.uniforms.uScale.value = frame * 1.5;
+      const pl = planetLike(lv.id);
+      items = [{ id: lv.id, n: pl.n, nf: pl.nf, k: PLANET_IDS.includes(lv.id) && lv.id !== 'pluto' ? 'p' : 'dp', size: 16, a: frame * 0.3, color: PLANET_COLOR[lv.id] ? new THREE.Color(PLANET_COLOR[lv.id]).toArray() : null }];
+      if (R > 0) { const disc = new THREE.Mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshBasicMaterial({ color: PLANET_COLOR[lv.id] ?? 0x8a7a66, transparent: true, opacity: 0.5, side: THREE.DoubleSide })); disc.rotation.x = -Math.PI / 2; scene.add(disc); }
+      // angle sur l'orbite : arbitraire mais stable (tiré du nom), pour ne pas aligner toutes les lunes
+      const angle = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 3600) / 3600 * 2 * Math.PI; };
+      for (const m of moons) {
+        const a = m.sma / U, t = angle(m.id);
+        scene.add(circle(a, 0x3b5687, m.r >= 200 ? 0.85 : 0.14, 128));
+        items.push({ ...m, a, size: m.r >= 1000 ? 9 : m.r >= 200 ? 7 : 4.5, h: { x: a * Math.cos(t), y: a * Math.sin(t) } });
+      }
+      level.nMoons = moons.length; level.frame = frame;
+      addPoints(items, p => (p.h ? new THREE.Vector3(p.h.x, 0, -p.h.y) : new THREE.Vector3()));
+      const d = frame * 1.9; camera.position.set(0, d * 0.8, d); controls.target.set(0, 0, 0); camera.near = 0.0001;
     } else if (lv.k === 'system') {
       await buildSystem(lv.id, token); if (token !== levelToken) return;
     }
@@ -274,7 +331,7 @@ export async function mount(root) {
     scene.add(ring); ring.visible = false;
     drawCrumbs(); drawHint(); drawTours(); dirty = true;
     const it = selId ? items.find(p => p.id === selId) : lv.k === 'universe' ? items[0] : null;
-    if (it && catOf(it) && lv.k === 'milkyway') hidden.delete(catOf(it));
+    if (it && catOf(it) && (lv.k === 'milkyway' || lv.k === 'solar')) hidden.delete(catOf(it));
     applyFilter();
     if (it) select(it, travel && !!selId); else drawPanel();
   }
@@ -329,12 +386,16 @@ export async function mount(root) {
   }
   function select(it, travel = true) {
     selected = it; ring.visible = !!it; if (it) ring.position.copy(it.v);
+    if (selOrbit) { scene.remove(selOrbit); selOrbit = null; }
+    if (it?.orb && it.k !== 'dp' && level.k === 'solar') { selOrbit = orbitLine(keplerOrbit(it.orb, 512), 0xf2c261, 0.55); scene.add(selOrbit); }
     if (it && travel && !it.bg) flyTo(it.v, travelDistance(it));
     drawPanel(); dirty = true;
   }
   // trouver un astre où qu'il soit : on se place au bon niveau, puis on le sélectionne
   function goTo(id) {
     if (PLANET_IDS.includes(id)) { setLevel({ k: 'solar' }, { select: id }); return; }
+    const se = solarById.get(id);
+    if (se) { if (catOf(se)) hidden.delete(catOf(se)); setLevel(se.k === 'm' ? { k: 'moons', id: se.parent } : { k: 'solar' }, { select: id }); return; }
     if (id === 'sun') { setLevel({ k: 'milkyway' }, { select: 'sun' }); return; }
     const p = byId.get(id); if (!p) return;
     setLevel({ k: p.k === 'g' ? 'universe' : 'milkyway' }, { select: id });
@@ -387,6 +448,7 @@ export async function mount(root) {
     if (it.k === 'mw') return b(tx('Entrer dans la Voie lactée →', 'Enter the Milky Way →'), () => enter({ k: 'milkyway' }, it.v));
     if (it.k === 'g' && level.k === 'universe') return b(tx('Voir de plus près →', 'Take a closer look →'), () => enter({ k: 'galaxy', id: it.id }, it.v));
     if (it.k === 'sun' && level.k === 'milkyway') return b(tx('Entrer dans le Système solaire →', 'Enter the Solar System →'), () => enter({ k: 'solar' }, it.v));
+    if (it.nMoons && level.k === 'solar') return b(tx(`Voir ses ${it.nMoons} lune${it.nMoons > 1 ? 's' : ''} →`, `See its ${it.nMoons} moon${it.nMoons > 1 ? 's' : ''} →`), () => enter({ k: 'moons', id: it.id }, it.v));
     if (it.np && level.k === 'milkyway') return b(tx(`Voir ses ${it.np} planète${it.np > 1 ? 's' : ''} →`, `See its ${it.np} planet${it.np > 1 ? 's' : ''} →`), () => enter({ k: 'system', id: it.id }, it.v));
     return '';
   }
@@ -399,6 +461,12 @@ export async function mount(root) {
     if (it.k === 'mw') facts.push(tx('Notre galaxie. Le Soleil et tous les astres de l’encyclopédie, sauf les autres galaxies, s’y trouvent.', 'Our galaxy. The Sun and every object in the encyclopedia, except the other galaxies, are inside it.'));
     else if (it.bg) facts.push(tx(`Cette galaxie ne fait pas partie de la Voie lactée. On la voit dans le fond parce qu’il s’agit d’une photo du ciel prise depuis le Système solaire, mais elle est beaucoup plus loin que toutes ces étoiles : à environ ${Number(it.dist.toPrecision(2)).toLocaleString(lang())} années-lumière.`, `This galaxy is not part of the Milky Way. It appears in the background because that is a picture of the sky taken from the Solar System, but it lies far beyond all these stars: about ${Number(it.dist.toPrecision(2)).toLocaleString(lang())} light-years away.`));
     else if (it.dirOnly) facts.push(tx('Centre de la Voie lactée. Sa direction est connue, mais sa distance ne figure pas dans les données de l’encyclopédie : la flèche montre seulement la direction.', 'Centre of the Milky Way. Its direction is known, but its distance is not in the encyclopedia’s data: the arrow only shows the direction.'));
+    else if (it.orb) facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée à partir de son orbite, JPL Small-Body Database ; l’attraction des planètes est négligée).`, `Today ${fmt(it.au)} AU from the Sun (position computed from its orbit, JPL Small-Body Database; planetary perturbations are ignored).`));
+    else if (it.k === 'sc') {
+      facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée par JPL Horizons, NASA).`, `Today ${fmt(it.au)} AU from the Sun (position computed by JPL Horizons, NASA).`));
+      if (PIONEER[it.id]) facts.push(tx(`La NASA n’a plus de contact avec cette sonde depuis ${PIONEER[it.id][0]} : sa position est celle que donne sa trajectoire.`, `NASA has had no contact with this probe since ${PIONEER[it.id][1]}: its position is the one given by its trajectory.`));
+    }
+    else if (it.k === 'm') facts.push(tx(`Orbite autour de ${name(planetLike(it.parent))} à ${fmt(it.sma)} km (demi-grand axe).`, `Orbits ${name(planetLike(it.parent))} at ${fmt(it.sma)} km (semi-major axis).`));
     else if (it.k === 'p' || it.k === 'dp') facts.push(tx(`Aujourd’hui à ${fmt(it.au)} UA du Soleil (position calculée, éléments orbitaux du JPL).`, `Today ${fmt(it.au)} AU from the Sun (computed position, JPL orbital elements).`));
     else if (it.k === 'x') facts.push(tx(`Orbite : ${fmt(it.a)} UA de son étoile (demi-grand axe).`, `Orbit: ${fmt(it.a)} AU from its star (semi-major axis).`));
     else if (it.k !== 'sun' && !it.bg) facts.push(tx(`À environ ${fmt(it.dist)} années-lumière du Soleil.`, `About ${fmt(it.dist)} light-years from the Sun.`));
@@ -411,7 +479,7 @@ export async function mount(root) {
     let o = null;
     panel.replaceChildren(...head, ...facts.map(f => el('p', { text: f })), actions(), it.k === 'mw' ? '' : el('p', { class: 'na', text: tx('Chargement de la fiche…', 'Loading the page…') }));
     if (it.k === 'mw') return;
-    o = await getFiche(it.id);
+    o = it.k === 'sc' && !it.page ? null : await getFiche(it.id);
     if (selected !== it) return; // un autre astre a été choisi entre-temps
     const parts = [...head, ...facts.map(f => el('p', { text: f })), actions()];
     if (o) {
@@ -434,7 +502,7 @@ export async function mount(root) {
 
   // ---------- noms à côté des astres (les plus importants, sans chevauchement) ----------
   let labelsCache = null;
-  const important = it => ['p', 'dp', 'x', 'sun', 'mw', 'b', 'g', 'c', 'e'].includes(it.k) || it.vmag < 1.6 || TOUR_MW.includes(it.id) || TOUR_SYSTEMS.includes(it.id);
+  const important = it => ['p', 'dp', 'x', 'sun', 'mw', 'b', 'g', 'c', 'e', 'sc', 'is'].includes(it.k) || (it.k === 'm' && it.r >= 200) || it.vmag < 1.6 || TOUR_MW.includes(it.id) || TOUR_SYSTEMS.includes(it.id);
   function drawLabels() {
     const r = renderer.domElement.getBoundingClientRect(), placed = [], v = new THREE.Vector3(), out = [];
     labelsCache ??= items.filter(it => important(it) && visible(it));
@@ -476,7 +544,7 @@ export async function mount(root) {
     const q = norm(search.value.trim());
     if (q.length < 2) { results.replaceChildren(); return; }
     const match = p => norm(p.n).includes(q) || (p.nf && norm(p.nf).includes(q));
-    const hits = [...planetEntries.filter(match), ...all.filter(match).sort((a, b) => (norm(name(a)).startsWith(q) ? 0 : 1) - (norm(name(b)).startsWith(q) ? 0 : 1) || a.dist - b.dist)].slice(0, 8);
+    const hits = [...planetEntries.filter(match), ...solarEntries.filter(match).sort((a, b) => (norm(name(a)).startsWith(q) ? 0 : 1) - (norm(name(b)).startsWith(q) ? 0 : 1)), ...all.filter(match).sort((a, b) => (norm(name(a)).startsWith(q) ? 0 : 1) - (norm(name(b)).startsWith(q) ? 0 : 1) || a.dist - b.dist)].slice(0, 8);
     results.replaceChildren(...hits.map(p => el('li', {}, el('button', { type: 'button', class: 'm3-res', onclick: () => { results.replaceChildren(); search.value = ''; goTo(p.id); renderer.domElement.focus({ preventScroll: true }); } },
       el('b', { text: name(p) }), el('small', { text: ` · ${kindLabel(p.k)}${p.dist ? ` · ${fmt(p.dist)} ${tx('a.l.', 'ly')}` : ''}` })))));
     if (!hits.length) results.replaceChildren(el('li', { class: 'na', text: tx('Aucun astre placé sur la carte ne correspond.', 'No object on the map matches.') }));
@@ -486,7 +554,8 @@ export async function mount(root) {
     const H = {
       universe: tx(`Les ${galaxies.length} galaxies de l’encyclopédie, autour de la nôtre (la Voie lactée, au centre). Échelle compressée : les directions sont exactes, mais les distances sont resserrées pour faire tenir les plus lointaines. Choisissez une galaxie puis « Voir de plus près », ou entrez dans la Voie lactée.${galCount ? ` En fond : ${galCount.toLocaleString('fr')} galaxies réelles (SIMBAD), chacune dans sa vraie direction vue de la Terre ; la bande presque vide est la partie du ciel que notre propre galaxie cache derrière ses étoiles et sa poussière (la « zone d’évitement »).` : ''}`, `The encyclopedia’s ${galaxies.length} galaxies, around ours (the Milky Way, at the centre). Compressed scale: directions are exact, but distances are squeezed to fit the farthest. Choose a galaxy then “Take a closer look”, or enter the Milky Way.${galCount ? ` Background: ${galCount.toLocaleString('en')} real galaxies (SIMBAD), each in its true direction as seen from Earth; the nearly empty band is the part of the sky that our own galaxy hides behind its stars and dust (the “zone of avoidance”).` : ''}`),
       milkyway: tx(`Vous êtes dans la Voie lactée : ces ${inside.length.toLocaleString('fr')} astres font tous partie de notre galaxie et n’en occupent qu’une petite partie, autour du Soleil. Vraies distances, couleur selon la température. Cercles : 100, 1 000 et 10 000 années-lumière.`, `You are inside the Milky Way: these ${inside.length.toLocaleString('en')} objects all belong to our galaxy and fill only a small part of it, around the Sun. True distances, coloured by temperature. Circles: 100, 1,000 and 10,000 light-years.`),
-      solar: tx('Positions des planètes calculées pour aujourd’hui (éléments orbitaux du JPL). Les tailles des points ne sont pas à l’échelle.', 'Planet positions computed for today (JPL orbital elements). Dot sizes are not to scale.'),
+      solar: tx('Positions calculées pour aujourd’hui : planètes (éléments orbitaux du JPL), planètes naines, astéroïdes, comètes et objets de la ceinture de Kuiper (orbites du JPL Small-Body Database), sondes (JPL Horizons). Touchez un petit corps pour voir son orbite, une planète pour voir ses lunes. Les tailles des points ne sont pas à l’échelle.', 'Positions computed for today: planets (JPL orbital elements), dwarf planets, asteroids, comets and Kuiper belt objects (JPL Small-Body Database orbits), probes (JPL Horizons). Tap a small body to see its orbit, a planet to see its moons. Dot sizes are not to scale.'),
+      moons: tx(`${level.nMoons ?? 0} lune(s) connue(s), sur des orbites à leur vraie taille (demi-grand axe, Système solaire OpenData) ; disque coloré : la planète à sa vraie taille. Les lunes sont placées à un endroit quelconque de leur orbite (position actuelle non calculée) et toutes les orbites sont dessinées à plat.`, `${level.nMoons ?? 0} known moon(s), on orbits at their true size (semi-major axis, Système solaire OpenData); coloured disc: the planet at its true size. Moons are placed anywhere on their orbit (current position not computed) and all orbits are drawn flat.`),
       galaxy: tx('Gros plan : la galaxie et ses voisines à leur vraie position et à leur vraie taille (halo = grand axe mesuré ; la forme et l’orientation exactes ne sont pas représentées).', 'Close-up: the galaxy and its neighbours at their true position and size (halo = measured major axis; exact shape and orientation are not shown).'),
       system: tx(`Orbites dessinées comme des cercles dont le rayon est le demi-grand axe (UA) ; cercle bleu : orbite de la Terre (1 UA), pour comparer${level.hz ? ' ; anneau vert : zone habitable calculée' : ''}. Les planètes sont placées à un endroit quelconque de leur orbite : leur position actuelle n’est pas calculée.${level.noOrbit ? ` ${level.noOrbit} planète(s) sans demi-grand axe connu ne sont pas dessinées.` : ''}`, `Orbits drawn as circles whose radius is the semi-major axis (AU); blue circle: Earth’s orbit (1 AU), for comparison${level.hz ? '; green ring: computed habitable zone' : ''}. Planets are placed anywhere on their orbit: their current position is not computed.${level.noOrbit ? ` ${level.noOrbit} planet(s) without a known semi-major axis are not drawn.` : ''}`),
     };

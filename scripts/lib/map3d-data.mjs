@@ -47,3 +47,34 @@ export function buildGalaxySky(file) {
   });
   return { n: g.length, encoding: 'int16 base64 : x, y, z (×32767, repère de la scène), magnitude B (×100)', data: Buffer.from(a.buffer).toString('base64'), source: file.source };
 }
+
+/**
+ * Système solaire de la carte 3D (public/data/systeme-solaire-3d.json) : orbites des petits corps et des planètes naines
+ * (JPL Small-Body Database, la position du jour est calculée dans le navigateur), lunes des planètes (Système solaire OpenData :
+ * demi-grand axe, rayon), sondes (positions JPL Horizons, un point par jour).
+ */
+const SB_KIND = { 'dwarf-planet': 'dp', 'main-belt': 'a', trojan: 'a', 'other-asteroid': 'a', 'near-earth': 'ne', kuiper: 'k', comet: 'co', interstellar: 'is' };
+export function buildSolarData(objects, dwarfOrbits = {}, probesFile = null, built = null) {
+  const ids = new Set(objects.map(o => o.id)), nf = o => (o.nameFr && o.nameFr !== o.name ? o.nameFr : 0);
+  const bodies = [];
+  for (const o of objects) {
+    const orbit = o.orbit ?? (o.sub === 'dwarf-planet' ? dwarfOrbits[o.id] : null);
+    const k = SB_KIND[o.sub];
+    if (!orbit || !k || o.id === 'pluto') continue; // Pluton : déjà calculée avec les planètes (éléments de Standish)
+    bodies.push([o.id, o.name, nf(o), k, ...orbit]);
+  }
+  const moonCount = {};
+  const moons = objects.filter(o => o.sub === 'moon' && o.parent && o.props?.sma?.v > 0).map(o => {
+    moonCount[o.parent] = (moonCount[o.parent] ?? 0) + 1;
+    return [o.id, o.name, nf(o), o.parent, o.props.sma.v, o.props.radius?.v ?? o.props.radius_eq?.v ?? 0];
+  });
+  const radius = {};
+  for (const o of objects) if (moonCount[o.id]) radius[o.id] = o.props?.radius?.v ?? o.props?.radius_eq?.v ?? o.props?.radius_pol?.v ?? 0;
+  const probes = (probesFile?.probes ?? []).map(p => ({ id: p.mission && ids.has(p.mission) ? p.mission : `probe${p.code}`, name: p.name, name_fr: p.name_fr, page: !!(p.mission && ids.has(p.mission)), jd0: p.jd0, xyz: p.xyz }));
+  return {
+    built,
+    fields: { bodies: ['id', 'name', 'name_fr', 'kind', 'a_au', 'e', 'i_deg', 'node_deg', 'peri_arg_deg', 'mean_anomaly_deg', 'epoch_jd', 'perihelion_jd'], moons: ['id', 'name', 'name_fr', 'parent', 'sma_km', 'radius_km'] },
+    bodies, moons, radius, probes,
+    sources: { bodies: 'JPL Small-Body Database', moons: 'Système solaire OpenData', probes: probesFile?.source ?? null },
+  };
+}

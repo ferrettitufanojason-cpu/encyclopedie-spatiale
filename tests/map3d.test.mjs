@@ -70,3 +70,20 @@ test('ciel des galaxies : directions unitaires, magnitudes B ≤ 15 (arrondies),
   // 5° de part et d'autre du plan = 8,7 % du ciel ; la poussière de la Voie lactée en masque l'essentiel
   assert.ok(lowLat / s.n < 0.04, `trop de galaxies dans le plan de la Voie lactée : ${(100 * lowLat / s.n).toFixed(1)} %`);
 });
+
+import { keplerPos, probeAt, jdOf } from '../lib/map3d.mjs';
+const S3 = join(ROOT, 'public', 'data', 'systeme-solaire-3d.json');
+test('petits corps : position de Kepler conforme à JPL Horizons (Cérès, Borisov, 2026-12-04)', { skip: existsSync(S3) ? false : 'systeme-solaire-3d.json absent' }, () => {
+  // Horizons, Cérès : x −0,393, y 2,593, z 0,155 UA (écliptique J2000, centre du Soleil)
+  const sd = JSON.parse(readFileSync(S3, 'utf8')), c = sd.bodies.find(b => b[0] === 'ceres');
+  const q = keplerPos(c.slice(4), jdOf(Date.UTC(2026, 11, 4)));
+  near(q.x, -0.393, 0.02, 'Cérès x'); near(q.y, 2.593, 0.02, 'Cérès y'); near(q.z, 0.155, 0.02, 'Cérès z');
+  const h = sd.bodies.find(b => b[0] === 'c-2019-q4-borisov'), r = keplerPos(h.slice(4), jdOf(Date.UTC(2026, 11, 4))); // hyperbolique ; Horizons : 0,629 −42,998 −25,200
+  near(r.x, 0.629, 0.1, 'Borisov x'); near(r.y, -42.998, 0.1, 'Borisov y'); near(r.z, -25.2, 0.1, 'Borisov z');
+  assert.ok(sd.moons.length > 400 && sd.probes.length >= 5, 'lunes et sondes présentes');
+});
+test('sondes : interpolation entre deux jours, rien hors de la période couverte', () => {
+  const p = { jd0: 100, xyz: [[0, 0, 0], [2, 4, 6]] };
+  assert.deepEqual(probeAt(p, 100.5), { x: 1, y: 2, z: 3 });
+  assert.equal(probeAt(p, 99), null); assert.equal(probeAt(p, 101.5), null);
+});

@@ -14,6 +14,7 @@ const STEPS = [
   ['import-simbad.mjs', 'SIMBAD (étoiles, galaxies, nébuleuses…)', false],
   ['import-galaxy-sky.mjs', 'SIMBAD (ciel des galaxies pour la carte 3D)', false],
   ['import-sbdb.mjs', 'JPL Small-Body Database', false],
+  ['import-probes.mjs', 'JPL Horizons (positions des sondes pour la carte 3D)', false],
   ['import-missions.mjs', 'NASA NSSDCA (missions)', false],
   ['import-missions-nasa-science.mjs', 'NASA Science (missions, repli)', false],
   ['import-iss.mjs', 'NASA — ISS (faits)', false],
