@@ -7,6 +7,16 @@ import { homeStats } from '../data/stats.mjs';
 // chiffres écrits dans le HTML dès la construction (le script les traduit ensuite si besoin)
 const meta = existsSync('public/data/meta.json') ? JSON.parse(readFileSync('public/data/meta.json', 'utf8')) : null;
 const st = homeStats(meta, 'fr');
+const n = Object.fromEntries(st.items.map(i => [i.key, i.n]));
+// portes d'entrée de l'accueil : un onglet du catalogue, avec ce qu'on y trouve
+const DOORS = [
+  ['planet', 'Planètes', 'du Système solaire et autour d’autres étoiles', '🪐'],
+  ['star', 'Étoiles', 'les plus brillantes, les plus proches, les trous noirs', '⭐'],
+  ['region', 'Régions du ciel', 'galaxies, nébuleuses, amas d’étoiles', '🌌'],
+  ['smallbody', 'Petits corps', 'astéroïdes, comètes, ceinture de Kuiper', '☄️'],
+  ['mission', 'Missions', 'sondes, télescopes et vols habités', '🛰️'],
+  ['event', 'Événements', 'éclipses, étoiles filantes, ondes gravitationnelles', '🌒'],
+];
 ---
 <!doctype html>
 <html lang="fr">
@@ -16,7 +26,7 @@ const st = homeStats(meta, 'fr');
     <Meta title="Encyclopédie spatiale" description="Encyclopédie spatiale interactive : planètes, exoplanètes, étoiles, galaxies, petits corps, missions et événements du ciel, avec sources officielles (NASA, JPL, SIMBAD, UAI)." path="/" />
   </head>
   <body>
-    <a class="skip" href="#grid" data-i18n="skip">Aller au contenu</a>
+    <a class="skip" href="#accueil" data-i18n="skip">Aller au contenu</a>
     <header class="top">
       <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7" fill="#6ea8ff"/><ellipse cx="16" cy="16" rx="13" ry="4" fill="none" stroke="#e8eefc" stroke-width="1.6" transform="rotate(-20 16 16)"/></svg>
         <h1 data-i18n="title">Encyclopédie spatiale</h1></div>
@@ -28,6 +38,26 @@ const st = homeStats(meta, 'fr');
       <button id="lang" class="btn" type="button" aria-label="Language">EN</button>
     </header>
 
+    <section class="hero" id="accueil" aria-labelledby="heroTitle">
+      <div class="hero-in">
+        <h2 id="heroTitle" data-i18n="heroTitle">Explorez l’espace, des planètes aux galaxies</h2>
+        <p class="hero-lead" data-i18n="heroLead">Une encyclopédie gratuite, en français et en anglais : chaque fiche cite sa source officielle (NASA, JPL, ESA, SIMBAD, UAI) et les données se mettent à jour chaque semaine.</p>
+        <div class="hero-go">
+          <a class="btn primary" href="#catalogue" data-i18n="heroExplore">Explorer les fiches ↓</a>
+          <a class="btn" href="/carte-3d/" data-i18n="heroMap">Voyager en 3D</a>
+          <a class="btn" href="/jeux/" data-i18n="heroGames">Jouer</a>
+          <a class="btn" href="/parcours/" data-i18n="heroPaths">Suivre un parcours</a>
+        </div>
+        <h3 class="hero-h" data-i18n="heroDoors">Par où commencer ?</h3>
+        <ul class="hero-doors">
+          {DOORS.map(([k, label, sub, ic]) => <li><a href={`/?cat=${k}`} data-cat={k}><span class="hd-ic" aria-hidden="true">{ic}</span><b data-cat-label={k}>{label}</b><span class="hd-sub" data-i18n={`heroSub_${k}`}>{sub}</span>{n[k] && <span class="hd-n" data-cat-n={k}>{n[k]}</span>}</a></li>)}
+          <li><a href="/?cat=live" data-cat="live"><span class="hd-ic" aria-hidden="true">📡</span><b data-cat-label="live">En direct</b><span class="hd-sub" data-i18n="heroSub_live">où est la Station spatiale en ce moment</span></a></li>
+        </ul>
+        <p class="hero-credit" data-i18n="heroCredit">Fond : carte du ciel de Gaia © ESA/Gaia/DPAC, licence CC BY-SA 3.0 IGO.</p>
+      </div>
+    </section>
+
+    <div id="catalogue" class="catalogue-anchor"></div>
     <nav class="cats" id="cats" aria-label="Catégories"></nav>
     <p class="stats" id="stats"><b>{st.total}</b>{st.items.map(i => <span> · {i.label} <b>{i.n}</b></span>)} · <span>{st.dateIso ? <time datetime={st.dateIso}>{st.date}</time> : st.date}</span></p>
     <div class="subs" id="subs" role="group" aria-label="Sous-catégories"></div>

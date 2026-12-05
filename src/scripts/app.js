@@ -894,13 +894,25 @@ function drawStats() {
   const s = homeStats(META, lang), host = $('#stats');
   host.replaceChildren(el('b', { text: s.total }), ...s.items.map(i => el('span', {}, ` · ${i.label} `, el('b', { text: i.n }))),
     ' · ', el('span', {}, s.dateIso ? el('time', { datetime: s.dateIso, text: s.date }) : s.date));
+  for (const i of s.items) { const c = document.querySelector(`[data-cat-n="${i.key}"]`); if (c) c.textContent = i.n; }
 }
+
+/* ---------- accueil : les portes d'entrée ouvrent l'onglet du catalogue, puis on descend jusqu'à lui ---------- */
+// on s'arrête juste sous l'en-tête collant (plus haut sur téléphone, où il tient sur deux lignes)
+const toCatalogue = () => scrollTo({ top: $('#catalogue').getBoundingClientRect().top + scrollY - $('.top').offsetHeight - 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+document.querySelectorAll('.hero-doors a[data-cat]').forEach(a => a.addEventListener('click', e => {
+  const k = a.dataset.cat; if (!TOP.includes(k)) return;
+  e.preventDefault(); state.cat = k; state.sub = ''; state.type = ''; state.when = ''; apply(); drawCats(); toCatalogue();
+}));
+// une recherche tapée depuis l'accueil : on montre les résultats
+$('#q').addEventListener('input', () => { if ($('#catalogue').getBoundingClientRect().top > innerHeight * 0.6) toCatalogue(); });
 
 /* ---------- langue & init ---------- */
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(n => { n.textContent = t()[n.dataset.i18n]; });
   document.querySelectorAll('[data-i18n-ph]').forEach(n => { n.placeholder = t()[n.dataset.i18nPh]; });
+  document.querySelectorAll('[data-cat-label]').forEach(n => { n.textContent = t().cat[n.dataset.catLabel]; });
   $('#lang').textContent = lang === 'fr' ? 'EN' : 'FR';
   document.title = t().title;
   drawCats(); drawFilterOptions(); drawStats(); if (META) $('#foot').textContent = t().foot(META.total, META.dataDate ?? META.built);
@@ -939,6 +951,7 @@ try {
 const askedCat = new URLSearchParams(location.search).get('cat'); // ?cat=event, ?cat=charts… (liens des parcours)
 if (TOP.includes(askedCat)) state.cat = askedCat;
 applyLang(); apply();
+if (TOP.includes(askedCat)) toCatalogue(); // lien direct vers un onglet (parcours…) : on passe l'accueil
 const first = curObj(), firstCmp = new URLSearchParams(location.search).get('cmp');
 if (firstCmp) { cmpSet(firstCmp.split(',').filter(Boolean)); openCompare(false); }
 else if (first) openObj(first, false);
