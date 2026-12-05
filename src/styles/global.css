@@ -413,7 +413,11 @@ body.m3-lock { overflow: hidden; }
 .m3-enter { font-weight: 700; }
 
 /* ---------- accueil (haut de la page principale) ---------- */
-.hero { position: relative; background: linear-gradient(180deg, #070b14cc 0%, #070b14aa 45%, var(--bg) 100%), url(/carte-3d/ciel-gaia-edr3.jpg) center 40% / cover no-repeat; border-bottom: 1px solid var(--line); }
+.hero { position: relative; z-index: 0; }
+/* le ciel déborde sous les onglets et s’efface progressivement : pas de bord net entre l’accueil et le catalogue */
+.hero::before { content: ""; position: absolute; inset: 0 0 -160px; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, #070b14cc 0%, #070b14a0 40%, #070b14b0 70%, #070b14 100%), url(/carte-3d/ciel-gaia-edr3.jpg) center 40% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%); }
 .hero-in { max-width: 1100px; margin: 0 auto; padding: clamp(28px, 7vh, 72px) 16px 18px; }
 .hero h2 { font-size: clamp(26px, 4.6vw, 44px); line-height: 1.12; margin: 0 0 12px; max-width: 20ch; }
 .hero-lead { font-size: clamp(15px, 2vw, 18px); color: #d5def2; max-width: 62ch; line-height: 1.55; margin: 0 0 20px; }
