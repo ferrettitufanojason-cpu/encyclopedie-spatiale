@@ -1,19 +1,19 @@
 {
- "date": "2026-11-30T05:29:43.111Z",
+ "date": "2026-12-07T05:41:02.086Z",
  "steps": [
   {
    "step": "Système solaire OpenData",
    "file": "import-solar-system.mjs",
    "required": true,
    "ok": true,
-   "seconds": 1
+   "seconds": 2
   },
   {
    "step": "NASA Exoplanet Archive",
    "file": "import-exoplanets.mjs",
    "required": true,
    "ok": true,
-   "seconds": 8
+   "seconds": 5
   },
   {
    "step": "Constellations UAI",
@@ -26,22 +26,36 @@
    "step": "SIMBAD (étoiles, galaxies, nébuleuses…)",
    "file": "import-simbad.mjs",
    "required": false,
+   "ok": true,
+   "seconds": 419
+  },
+  {
+   "step": "SIMBAD (ciel des galaxies pour la carte 3D)",
+   "file": "import-galaxy-sky.mjs",
+   "required": false,
    "ok": false,
-   "seconds": 193
+   "seconds": 188
   },
   {
    "step": "JPL Small-Body Database",
    "file": "import-sbdb.mjs",
    "required": false,
    "ok": true,
-   "seconds": 14
+   "seconds": 134
+  },
+  {
+   "step": "JPL Horizons (positions des sondes pour la carte 3D)",
+   "file": "import-probes.mjs",
+   "required": false,
+   "ok": true,
+   "seconds": 3
   },
   {
    "step": "NASA NSSDCA (missions)",
    "file": "import-missions.mjs",
    "required": false,
    "ok": true,
-   "seconds": 124
+   "seconds": 122
   },
   {
    "step": "NASA Science (missions, repli)",
@@ -55,28 +69,28 @@
    "file": "import-iss.mjs",
    "required": false,
    "ok": true,
-   "seconds": 0
+   "seconds": 2
   },
   {
    "step": "Événements à venir : météores (IMO), phénomènes planétaires (JPL Horizons)",
    "file": "import-sky-events.mjs",
    "required": false,
    "ok": true,
-   "seconds": 9
+   "seconds": 7
   },
   {
    "step": "Événements : ondes gravitationnelles (GWOSC) et éclipses (NASA GSFC)",
    "file": "import-events.mjs",
    "required": false,
    "ok": true,
-   "seconds": 2
+   "seconds": 3
   },
   {
    "step": "NASA Image Library",
    "file": "import-images.mjs",
    "required": false,
    "ok": true,
-   "seconds": 11
+   "seconds": 12
   },
   {
    "step": "Wikimedia Commons (images libres)",
