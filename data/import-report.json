@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07T05:41:02.086Z",
+ "date": "2026-12-14T06:14:37.148Z",
  "steps": [
   {
    "step": "Système solaire OpenData",
@@ -27,7 +27,7 @@
    "file": "import-simbad.mjs",
    "required": false,
    "ok": true,
-   "seconds": 419
+   "seconds": 505
   },
   {
    "step": "SIMBAD (ciel des galaxies pour la carte 3D)",
@@ -41,7 +41,7 @@
    "file": "import-sbdb.mjs",
    "required": false,
    "ok": true,
-   "seconds": 134
+   "seconds": 14
   },
   {
    "step": "JPL Horizons (positions des sondes pour la carte 3D)",
@@ -55,7 +55,7 @@
    "file": "import-missions.mjs",
    "required": false,
    "ok": true,
-   "seconds": 122
+   "seconds": 123
   },
   {
    "step": "NASA Science (missions, repli)",
@@ -69,7 +69,7 @@
    "file": "import-iss.mjs",
    "required": false,
    "ok": true,
-   "seconds": 2
+   "seconds": 1
   },
   {
    "step": "Événements à venir : météores (IMO), phénomènes planétaires (JPL Horizons)",
@@ -90,7 +90,7 @@
    "file": "import-images.mjs",
    "required": false,
    "ok": true,
-   "seconds": 12
+   "seconds": 21
   },
   {
    "step": "Wikimedia Commons (images libres)",
