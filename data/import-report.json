@@ -1,5 +1,5 @@
 {
- "date": "2026-12-21T05:15:17.414Z",
+ "date": "2026-12-28T05:27:35.321Z",
  "steps": [
   {
    "step": "Système solaire OpenData",
@@ -27,21 +27,21 @@
    "file": "import-simbad.mjs",
    "required": false,
    "ok": false,
-   "seconds": 189
+   "seconds": 222
   },
   {
    "step": "SIMBAD (ciel des galaxies pour la carte 3D)",
    "file": "import-galaxy-sky.mjs",
    "required": false,
    "ok": false,
-   "seconds": 188
+   "seconds": 196
   },
   {
    "step": "JPL Small-Body Database",
    "file": "import-sbdb.mjs",
    "required": false,
    "ok": true,
-   "seconds": 13
+   "seconds": 14
   },
   {
    "step": "JPL Horizons (positions des sondes pour la carte 3D)",
@@ -55,14 +55,14 @@
    "file": "import-missions.mjs",
    "required": false,
    "ok": true,
-   "seconds": 123
+   "seconds": 126
   },
   {
    "step": "NASA Science (missions, repli)",
    "file": "import-missions-nasa-science.mjs",
    "required": false,
    "ok": true,
-   "seconds": 0
+   "seconds": 1
   },
   {
    "step": "NASA — ISS (faits)",
@@ -83,21 +83,21 @@
    "file": "import-events.mjs",
    "required": false,
    "ok": true,
-   "seconds": 4
+   "seconds": 3
   },
   {
    "step": "NASA Image Library",
    "file": "import-images.mjs",
    "required": false,
    "ok": true,
-   "seconds": 22
+   "seconds": 53
   },
   {
    "step": "Wikimedia Commons (images libres)",
    "file": "import-commons-images.mjs",
    "required": false,
    "ok": true,
-   "seconds": 18
+   "seconds": 19
   }
  ]
 }
